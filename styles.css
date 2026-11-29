@@ -198,13 +198,18 @@ a { color: inherit; text-decoration: none; }
 .footer-wordmark svg,
 .footer-social a,
 .platforms a.platforms-instagram,
-.institutions-logos img { transition: color 0.2s ease, filter 0.2s ease; }
+.institutions-logos a img { transition: color 0.2s ease, filter 0.2s ease; }
 
 .logo a:hover svg,
 .footer-wordmark:hover svg,
 .footer-social a:hover,
-.platforms a.platforms-instagram:hover,
-.institutions-logos img:hover { color: var(--fg); filter: var(--glow-filter); }
+.platforms a.platforms-instagram:hover { color: var(--fg); filter: var(--glow-filter); }
+
+/* The logos are large white shapes, so the shared glow barely shows on them:
+   a touch stronger here (0.26 / 0.13 instead of 0.2 / 0.1). */
+.institutions-logos a:hover img {
+  filter: drop-shadow(0 0 0.2em rgb(244 244 242 / 0.26)) drop-shadow(0 0 0.8em rgb(244 244 242 / 0.13));
+}
 
 /* The quote bars are shapes, not type, so they keep the old dim. */
 .quote-dot { transition: opacity 0.2s ease; }
@@ -705,6 +710,8 @@ a { color: inherit; text-decoration: none; }
   padding: 0;
   list-style: none;
 }
+
+.institutions-logos a { display: block; }
 
 .institutions-logos img {
   display: block;

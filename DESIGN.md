@@ -3,7 +3,7 @@
 > Documents the site as built, not as imagined. Update it in the same commit as any
 > design change, along with `PROJECT-CONTEXT.md`.
 >
-> Last updated: 2026-11-25
+> Last updated: 2026-11-29
 
 A dark podcast site built as a single typographic stack. No chrome: no cards, no
 shadows (one faint text glow on hover aside), no borders except hairline rules, no
@@ -28,7 +28,7 @@ near-duplicate.
 | Prose size (the `body` base size, credits team line and contact line, contact intro and inputs, carousel role line, episode page description and meta, credit role and location) | `clamp(1rem, 1.5vw, 1.125rem)` |
 | Prose link (episode description, credits contact line) | underlined, `text-underline-offset: 0.2em`; the second is also `--fg` |
 | Measure (max line length) | `60ch` episode description and carousel caption, `38ch` quotes. Keep any new prose in that 45 to 60ch range |
-| Glow (white text on hover only) | `--glow`, or `--glow-filter` for the wordmark, footer icons and institution logos |
+| Glow (white text on hover only) | `--glow`, or `--glow-filter` for the wordmark, footer icons and linked institution logos |
 | Entrance | `fade-in` + `drift-in` keyframes, on `--ease-fade` / `--ease-drift` |
 | Brand name in copy | `SPREAD THE FUTURE`, uppercase in the markup |
 | Page description (meta and Open Graph) | The same sentence on every page, matching the tagline (`404.html` carries the meta description but no Open Graph) |
@@ -298,6 +298,8 @@ keep the card name's style, three across (one below 46rem), `--space-m` under th
 heading and `--space-m` apart (`--space-s` below 46rem, so the heading's gap stays
 the larger one).
 
+Each photographer also carries a `.credit-location` under their name, the team cards' gray country line, inside the same `.credit-link` so name and place light together on hover.
+
 **Photographers line.** A second `.credits-lede` under "Special thanks", on the same 0.5s entrance beat as its heading.
 
 **Special thanks.** A second `.credits-intro--sub`, "Special thanks", `--space-xl`
@@ -441,10 +443,13 @@ A `<section class="institutions">` between the carousel and the audience figures
 `--space-xl` margin above plus `--space-m` padding above and below, so it sits
 `--space-xl` + `--space-m` clear of the carousel and the audience figures. Centred heading "Executive-level speakers" at the heading size, bold uppercase,
 then a line at the prose size in `--prose` `--space-s` below, then `--space-m` down to a wrapping, centred flex row of white logos from
-`assets/institutions-logos/` (`<ul class="institutions-logos">`, one `<li><img>` each).
+`assets/institutions-logos/` (`<ul class="institutions-logos">`, one `<li>` each). Each logo
+links to the season 2 episode with that guest (`<li><a href="/episode/s2eN/"><img>`): Europe
+Jacques Delors and WWF to S2E1, The Good Lobby to S2E2, the Albanian ministry to S2E3. IHP
+is a plain `<img>` until its episode (S2E4) is out.
 Every logo shares a base height `--logo-h`, `clamp(3rem, 6vw, 5.5rem)`, and width cap
-`--logo-w`, `min(60vw, 18rem)`, at full opacity, with `--glow-filter`
-on hover (they are not links); gaps are `--space-m` by `--space-xl`
+`--logo-w`, `min(60vw, 18rem)`, at full opacity, with a slightly stronger `--glow-filter`
+(alphas 0.26 / 0.13 instead of 0.2 / 0.1) on hover for the linked ones only (an unlinked logo does not glow); gaps are `--space-m` by `--space-xl`
 (`--space-m` both ways below 46rem). Above 46rem the base is 1.2x (`clamp(3.6rem, 7.2vw, 6.6rem)`,
 cap `21.6rem`) and the logos break into three on the first row and the rest on the second, via a
 full-width `::before` flex item ordered after the third logo. Each `<img>` carries a
@@ -572,7 +577,7 @@ footing, where a white thing only glows on hover instead of lifting first.
 - **One glow:** `--glow` (in `:root`), two `text-shadow` layers in `--fg`: a 0.2em
   core at 20% and a 0.8em haze at 10%, in em so it scales with the type.
   `--glow-filter` is the same two layers as `drop-shadow()`, for the SVG wordmark,
-  the masked footer icons and the institution logos. Hover only: nothing glows at rest. Gray never glows.
+  the masked footer icons and the linked institution logos. Hover only: nothing glows at rest. Gray never glows.
 - **One hover state:** white things glow, over `0.2s ease`, declared once as a grouped
   rule near the top of `styles.css`. Add new hoverable things to that rule. Gray links
   lift to `--fg` first and then glow (episode description links, footer icons). In a
