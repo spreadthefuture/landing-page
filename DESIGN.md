@@ -3,7 +3,7 @@
 > Documents the site as built, not as imagined. Update it in the same commit as any
 > design change, along with `PROJECT-CONTEXT.md`.
 >
-> Last updated: 2026-11-29
+> Last updated: 2026-11-30
 
 A dark podcast site built as a single typographic stack. No chrome: no cards, no
 shadows (one faint text glow on hover aside), no borders except hairline rules, no
@@ -144,7 +144,7 @@ page-local.
 On an episode page, "Discover more episodes" is white, at the row size like the platform links above it, `--space-m` under the
 date line, the same gap as between the text column's other blocks. Below 46rem it is
 centred, so it reads as a way out, at the same `--space-m`: it closes the article,
-and the `--space-xl` + `--space-m` to the quotes is what separates it from the next
+and the two `--space-xl` to the quotes is what separates it from the next
 block. The description is justified on desktop and ragged right below 46rem, where a
 justified phone-width column opens uneven word gaps.
 
@@ -478,8 +478,8 @@ and drift on each figure 150ms apart, and each number counts up from 0 over 1.8s
 ease-out quart, so it slows into its final value. Thousands are split by a no-break space (10 000). Without JS or under reduced motion the final values are simply there.
 
 ### Quotes
-The closing block of every episode page, `--space-xl` plus `--space-m` below the article
-(it left the homepage on 2026-11-25). Rendered by `scripts/episode_pages.py` from the
+The closing block of every episode page, two `--space-xl` below the article and one
+`--space-xl` above the footer's own drop (it left the homepage on 2026-11-25). Rendered by `scripts/episode_pages.py` from the
 `quote` fields in `episode-details.json`: every episode's quote, newest first, with the
 current page's own quote moved to the front. No quotes at all, no block. A `<section class="quotes">`
 of `<figure>`s (`<blockquote>` + `<figcaption>`). Quote at the heading scale, capped

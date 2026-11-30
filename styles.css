@@ -826,11 +826,12 @@ a { color: inherit; text-decoration: none; }
 
 /* ---- Quotes ---- */
 
-/* The closing block of every episode page, under the article. --space-xl +
-   --space-m above is the break between blocks; the footer's own 6rem carries the
-   space below. */
+/* The closing block of every episode page, under the article. Two --space-xl
+   above and one below, on top of the footer's own drop, so the quotes stand
+   apart as a block of their own rather than trailing the article or crowding
+   the footer. */
 .quotes {
-  margin-top: calc(var(--space-xl) + var(--space-m));
+  margin: calc(var(--space-xl) * 2) 0 var(--space-xl);
   text-align: center;
 }
 
