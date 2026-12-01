@@ -1970,7 +1970,7 @@ body.is-locked { overflow: hidden; }
 .footer-bottom {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
   gap: var(--space-s);
   margin-top: var(--space-m);
@@ -1978,8 +1978,8 @@ body.is-locked { overflow: hidden; }
   border-top: 1px solid var(--rule);
 }
 
-/* Right aligned: on desktop the line holds the copyright alone, the icon rows
-   being phone only. */
+/* Right aligned against the social icons on the left, so the band reads as two
+   anchored ends rather than two things adrift in the middle. */
 .footer-bottom p {
   margin: 0;
   text-align: right;
@@ -1989,11 +1989,10 @@ body.is-locked { overflow: hidden; }
    sentence is at its widest relative to the column; above 46rem there is room
    for it to run on one line or wrap on its own. */
 
-/* Phones only. On desktop the LISTEN column and the LinkedIn and Instagram
-   text links in THE PODCAST column already carry them, so the icons would only
-   repeat what sits a few lines above. */
-.footer-platforms,
-.footer-social { display: none; }
+/* The platform icons are phones only: on desktop the LISTEN column already
+   carries them a few lines above. The social icons show at every width. */
+.footer-platforms { display: none; }
+.footer-social { display: flex; }
 
 /* A step brighter than the copyright under it: --muted-dim belongs to that
    line alone, and these are links. */
@@ -2063,12 +2062,10 @@ body.is-locked { overflow: hidden; }
   }
 
   /* The wordmark and the platform links the header already carries as icons
-     on every page, and the LinkedIn and Instagram text links the social row
-     below already carries as icons. */
+     on every page. */
   .footer-brand,
   .footer-col--listen,
-  .footer-col-title,
-  .footer-link--social {
+  .footer-col-title {
     display: none;
   }
 
@@ -2079,8 +2076,7 @@ body.is-locked { overflow: hidden; }
     justify-content: center;
   }
 
-  .footer-platforms,
-  .footer-social { display: flex; }
+  .footer-platforms { display: flex; }
 
   /* One line of two links, so the column becomes a row and the gap is the
      social row's own 1.75rem: the three lines then read on one rhythm.

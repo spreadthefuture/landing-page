@@ -3,7 +3,7 @@
 > Documents the site as built, not as imagined. Update it in the same commit as any
 > design change, along with `PROJECT-CONTEXT.md`.
 >
-> Last updated: 2026-11-30
+> Last updated: 2026-12-01
 
 A dark podcast site built as a single typographic stack. No chrome: no cards, no
 shadows (one faint text glow on hover aside), no borders except hairline rules, no
@@ -534,10 +534,12 @@ column: Contact is a link in THE PODCAST, under Credits. It opens the form in pl
 overlay**). No episode links, which would mean new markup inside the generated block.
 
 **Bottom band (`.footer-bottom`).** A 1px `--rule` line, `--space-m` under the
-columns and `--space-s` above this row, then the copyright alone, right aligned.
-The social icon row (`.footer-social`) and the platform icon row (`.footer-platforms`)
-are in the markup but phone only (`display: none` from 46rem up, since 2026-11-25): on
-desktop the LISTEN column and the LinkedIn and Instagram text links already carry them.
+columns and `--space-s` above this row, then the social icon row (`.footer-social`,
+LinkedIn and Instagram) on the left and the copyright on the right (`space-between`).
+The platform icon row (`.footer-platforms`) is in the markup but phone only
+(`display: none` from 46rem up): on desktop the LISTEN column already carries it.
+LinkedIn and Instagram have no text links in THE PODCAST column (removed 2026-12-01);
+the icons are their only entry at every width.
 The icons are in `--muted` (no RSS link since 2026-09-28); the copyright in
 `--muted-dim`. Neither sits in a badge or a container: LinkedIn is
 the bare "in", not the filled square it ships as, because a filled square reads as a
@@ -558,13 +560,12 @@ centred lines, the type stepped down to `0.8rem`: the two THE PODCAST links (Cre
 side as one row at `1.25rem` (the platform row's mobile size), then one icon row: LinkedIn and Instagram, then on the same line and at the same `1rem` gap the platform icons (Spotify, Apple Podcasts, Deezer, YouTube, the LISTEN column reduced to its glyphs, at the social glyphs' fixed `1.25rem` square, `--muted` lifting to each brand colour on hover like the header bar), then the copyright alone (the "Hosted and produced by" credit was removed on 2026-11-25). `--space-s` between the rows; and
 `--space-xl` above, since three lines of type do not need a block's worth of air to
 read as the end. The wordmark, the two column headings, the LISTEN column's text links
-and the LinkedIn and Instagram text links (`.footer-link--social`, which the icon row repeats)
 are hidden, and the bottom band's rule with them: a second
 wordmark and a repeat of the header's platform bar read as a wall of small type on a
 phone. The platforms come back as a quiet icon row so the page ends with a way to
 play it without scrolling back up to the header. The links' row gap is the social row's `1.75rem`, so
 the three lines run on one rhythm. Hiding is `display: none` on `.footer-brand`,
-`.footer-col--listen`, `.footer-col-title` and `.footer-link--social`; the two columns carry a `.footer-col`
+`.footer-col--listen` and `.footer-col-title`; the two columns carry a `.footer-col`
 class for that one selector.
 
 The two links are `--fg` here rather than `--muted`, the one place they differ from
