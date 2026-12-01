@@ -445,8 +445,8 @@ A `<section class="institutions">` between the carousel and the audience figures
 then a line at the prose size in `--prose` `--space-s` below, then `--space-m` down to a wrapping, centred flex row of white logos from
 `assets/institutions-logos/` (`<ul class="institutions-logos">`, one `<li>` each). Each logo
 links to the season 2 episode with that guest (`<li><a href="/episode/s2eN/"><img>`): Europe
-Jacques Delors and WWF to S2E1, The Good Lobby to S2E2, the Albanian ministry to S2E3. IHP
-is a plain `<img>` until its episode (S2E4) is out.
+Jacques Delors and WWF to S2E1, The Good Lobby to S2E2, the Albanian ministry to S2E3,
+IHP to S2E4 (Cédric Villani).
 Every logo shares a base height `--logo-h`, `clamp(3rem, 6vw, 5.5rem)`, and width cap
 `--logo-w`, `min(60vw, 18rem)`, at full opacity, with a slightly stronger `--glow-filter`
 (alphas 0.26 / 0.13 instead of 0.2 / 0.1) on hover for the linked ones only (an unlinked logo does not glow); gaps are `--space-m` by `--space-xl`

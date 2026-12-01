@@ -1,12 +1,30 @@
 {
   "feed_url": "https://anchor.fm/s/469ddf8c/podcast/rss",
   "title": "SPREAD THE FUTURE",
-  "episode_count": 10,
+  "episode_count": 11,
   "seasons": [
     2,
     1
   ],
   "episodes": [
+    {
+      "guid": "c6987c02-76cf-4023-b305-472e695c0f57",
+      "number": 4,
+      "season": 2,
+      "label": "S2E4",
+      "title": "Cédric Villani on AI and the Relation Between Science and Politics",
+      "title_full": "S2E4 - Cédric Villani on AI and the Relation Between Science and Politics",
+      "link": "https://podcasters.spotify.com/pod/show/spreadthefuture/episodes/S2E4---Cdric-Villani-on-AI-and-the-Relation-Between-Science-and-Politics-e3t37h2",
+      "description_html": "<p>“No rule, no design, will ever guarantee AI an ethical behavior. It is a political effort to spot when it’s not ethical, to have mechanisms for resolving litigation, to have a police to act, and it shouldn’t be taken for granted.”</p><p>What pushes a scientist to get involved in politics? What should be the role of science when we take political decisions? And how do we achieve progress in each field?</p><p>Cedric Villani is a Fields medal laureate mathematician, former Member of the Parliament of France and former Director of the Henri Poincaré Institute, who authored France’s landmark report on AI.</p><p>With an extensive experience navigating between science and politics, he reflects on how to pursue further the development of AI, whose challenges might be less related to solving technical problems than taking political decisions.</p><p>Original art cover by <a href=\"https://www.instagram.com/jameslacroix/\" target=\"_blank\" rel=\"ugc noopener noreferrer\">James Lacroix</a>, from Grand Rapids MI, US.</p>",
+      "published": "2026-12-01T06:30:00+00:00",
+      "published_display": "1 December 2026",
+      "duration": "41:32",
+      "duration_seconds": 2492,
+      "image": "https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_episode/11747515/11747515-1795725513364-edac73a9b223.jpg",
+      "audio_url": "https://anchor.fm/s/469ddf8c/podcast/play/130178018/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fstaging%2F2026-10-27%2F437771286-44100-2-42a5e318ab91c.m4a",
+      "audio_type": "audio/x-m4a",
+      "audio_bytes": 40313810
+    },
     {
       "guid": "98a40794-fe83-4dfa-b420-c4a505e08028",
       "number": 3,
