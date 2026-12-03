@@ -3,7 +3,7 @@
 > Documents the site as built, not as imagined. Update it in the same commit as any
 > design change, along with `PROJECT-CONTEXT.md`.
 >
-> Last updated: 2026-12-01
+> Last updated: 2026-12-03
 
 A dark podcast site built as a single typographic stack. No chrome: no cards, no
 shadows (one faint text glow on hover aside), no borders except hairline rules, no
@@ -506,6 +506,32 @@ timer and the bars scroll the row to their quote.
 
 **Entrance:** `.is-waiting` hides the block until a quarter of it is in view, then
 `.is-entering` runs the fade and drift, bars 0.2s behind. The 9s timer starts there.
+
+### Audio extract player (test, `/audio-spectre-test/`)
+
+Short episode extracts, on a test page only (`noindex`, not linked). With JS off,
+each extract is a row-size title over the browser's native `<audio>` controls.
+`script.js` swaps the list for one player: a `--fg` play circle with a `--bg`
+glyph, a `--surface` next circle with a `--fg` glyph, both `clamp(4rem, 9vw,
+6.5rem)`. On hover and press both glow (`--glow-filter`) and the next button
+turns `--fg` with a `--bg` glyph. Play and pause swap by scale and blur: the
+outgoing glyph shrinks to 0.25, blurs 4px and fades over 0.2s as the other grows
+back (transform 0.3s, `cubic-bezier(0.2, 0, 0, 1)`). Then the spectrum, a canvas at `1080 / 400`, no
+rule between. Below 46rem the layout stays one row (buttons left, spectrum right); the buttons drop to 3.25rem, 0.5rem apart, with `--space-s` before the spectrum. The current extract's full title (number in gray, then the episode title) is under it at the label size.
+
+**Next:** the line slides 140 frame px left and fades (0.3s, ease-in), the sound
+fades out with it and the title fades out like a carousel caption. Then the next
+extract's line glides in from 140px right on `--ease-drift` while fading in on
+`--ease-fade` (0.7s), the sound comes back over 0.15s and the title enters with
+the site's fade and drift. The edge fade follows where each point is drawn, so the
+line also dims as it slides off. A press mid-slide skips on from where the line is.
+Under reduced motion it swaps at once.
+
+The spectrum: 100 `--fg` points with a glow a little stronger than the reference (halo 9x the core radius), on a line that splits into two
+mirrored strands as the voice gets louder and fades out over the canvas's first and last 20% (squared smoothstep), redrawn at 25 fps and only while sound
+plays or the points settle. Plain 2D canvas, no library (the reference used
+Three.js and a bloom pass). Audio is AAC `.m4a`, ~160 kbps, under
+`assets/audio-extracts/`.
 
 ### Footer
 Two bands, left aligned, `max(6rem, var(--space-xl))` **plus `--space-m`** above: the

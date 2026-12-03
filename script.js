@@ -691,3 +691,333 @@ if (contactOverlay && contactOpeners.length) {
     });
   }
 }
+
+// Audio extracts, as one player with a spectrum of light points (test page:
+// /audio-spectre-test/). Without this each extract keeps its native controls.
+//
+// The spectrum is a line of 100 points that splits into two mirrored strands
+// as the voice gets louder, after the reference animation. Every 40ms (25 fps,
+// the reference's frame rate) the loudness of the voice band, 80 to 4000 Hz,
+// read from a Web Audio AnalyserNode, drives an envelope (instant attack,
+// slow release), and each point gets a new height from smoothed noise scaled by
+// it. Depth only dims and shrinks points slightly, as through a long lens.
+// Drawn on a plain 2D canvas: one pre-rendered glow sprite per point, added
+// with 'lighter', which stands in for the reference's WebGL bloom without a
+// library. It only animates while sound plays or the points are settling.
+(() => {
+  const player = document.querySelector('.extract-player');
+  if (!player) return;
+  const items = [...player.querySelectorAll('.extract')];
+  const extracts = items.map((li) => ({
+    src: li.querySelector('audio').getAttribute('src'),
+    title: li.querySelector('.extract-title').innerHTML,
+  }));
+  if (!extracts.length) return;
+  items.forEach((li) => li.querySelector('audio').removeAttribute('src'));
+
+  const audio = new Audio();
+  audio.preload = 'metadata';
+  let index = 0;
+  audio.src = extracts[0].src;
+
+  const ui = document.createElement('div');
+  ui.className = 'extract-ui';
+  ui.innerHTML = `
+    <div class="extract-controls">
+      <button class="extract-play" type="button" aria-label="Play">
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v19L21 12z"/></svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>
+      </button>
+      <button class="extract-next" type="button" aria-label="Next extract">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16l12-8zM17 4h3v16h-3z"/></svg>
+      </button>
+    </div>
+    <canvas class="extract-spectrum" aria-hidden="true"></canvas>`;
+  const now = document.createElement('p');
+  now.className = 'extract-now';
+  now.setAttribute('aria-live', 'polite');
+  player.append(ui, now);
+  player.classList.add('is-ready');
+
+  const playBtn = ui.querySelector('.extract-play');
+  const nextBtn = ui.querySelector('.extract-next');
+  const canvas = ui.querySelector('canvas');
+  const ctx2d = canvas.getContext('2d');
+  const showTitle = () => { now.innerHTML = extracts[index].title; };
+  showTitle();
+
+  // Web Audio, set up on the first press: browsers only start it after a gesture.
+  // The gain sits before the analyser, so fading the sound out on Next also
+  // settles the line.
+  let audioCtx, analyser, fft, gain;
+  const setUpAudio = () => {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0;
+    fft = new Float32Array(analyser.frequencyBinCount);
+    gain = audioCtx.createGain();
+    audioCtx.createMediaElementSource(audio).connect(gain);
+    gain.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  };
+  const rampGain = (to, seconds) => {
+    if (!gain) return;
+    const t = audioCtx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(to, t + seconds);
+  };
+
+  playBtn.addEventListener('click', async () => {
+    setUpAudio();
+    // While the old extract slides out, play and pause act on the next one.
+    if (slide && slide.phase === 'out') {
+      resume = !resume;
+      if (!resume) audio.pause();
+      return;
+    }
+    if (audio.paused) {
+      try {
+        if (audioCtx) await audioCtx.resume();
+        await audio.play();
+      } catch {}
+    } else {
+      audio.pause();
+    }
+  });
+  // Next: the line slides left and fades while the sound and the title fade
+  // out (0.3s), then the next extract's line glides in from the right on the
+  // site's drift curve and its title rises in with the caption entrance (0.7s).
+  // A press mid-slide skips on from wherever the line is.
+  let slide = null, resume = false;
+  const swap = () => {
+    audio.src = extracts[index].src;
+    showTitle();
+    now.classList.remove('is-leaving', 'is-entering');
+    void now.offsetWidth; // restart the entrance
+    now.classList.add('is-entering');
+    if (gain) gain.gain.setValueAtTime(resume ? 0 : 1, audioCtx.currentTime);
+    if (resume) {
+      if (audioCtx) audioCtx.resume();
+      audio.play().catch(() => {});
+      rampGain(1, 0.15);
+    }
+  };
+  nextBtn.addEventListener('click', () => {
+    index = (index + 1) % extracts.length;
+    if (calm.matches) {
+      resume = !audio.paused;
+      swap();
+      return;
+    }
+    if (!slide || slide.phase === 'in') {
+      resume = !audio.paused;
+      slide = { phase: 'out', t0: performance.now(), x0: slideX, a0: slideA };
+      if (resume) rampGain(0, OUT / 1000);
+      now.classList.remove('is-entering');
+      now.classList.add('is-leaving');
+      start();
+    }
+  });
+  audio.addEventListener('play', () => {
+    playBtn.classList.add('is-playing');
+    playBtn.setAttribute('aria-label', 'Pause');
+    start();
+  });
+  audio.addEventListener('pause', () => {
+    playBtn.classList.remove('is-playing');
+    playBtn.setAttribute('aria-label', 'Play');
+  });
+
+  // ---- The spectrum ----
+  const N = 100;
+  const REF_W = 1080; // every distance below is in pixels of a 1080-wide frame
+  const FPS = 25;
+  const baseX = Array.from({ length: N }, (_, i) => ((i + 0.5) / N - 0.5) * REF_W);
+  const xs = new Float32Array(N);
+  const ys = new Float32Array(N);
+  const zs = new Float32Array(N);
+  const bright = new Float32Array(N);
+  let env = 0;
+  let frame = 0;
+
+  const gauss = () => {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const smoothstep = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  // Points fade in over the canvas's first and last 20%, on a squared
+  // smoothstep that keeps the tips dim for longer, so neither end of the line
+  // (nor its glow) stops abruptly, even on loud peaks. It follows where a point
+  // is drawn, so the line also fades as it slides off on Next.
+  const edgeFade = (u) => smoothstep(Math.min(u, 1 - u), 0, 0.2) ** 2;
+
+  // CSS-style cubic Bézier easing, for the slide on Next.
+  const bezier = (x1, y1, x2, y2) => (t) => {
+    const at = (s, a, b) => 3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s;
+    let lo = 0, hi = 1, s = t;
+    for (let n = 0; n < 24; n++) {
+      s = (lo + hi) / 2;
+      if (at(s, x1, x2) < t) lo = s; else hi = s;
+    }
+    return at(s, y1, y2);
+  };
+  const easeFade = bezier(0.42, 0, 0.58, 1); // --ease-fade (ease-in-out)
+  const easeDrift = bezier(0.25, 0.46, 0.45, 0.94); // --ease-drift
+  const easeAway = bezier(0.55, 0.085, 0.68, 0.53); // speeds up as it leaves
+
+  // The slide: out 0.3s to the left, in 0.7s from the right, 140 frame px each.
+  const OUT = 300, IN = 700, SLIDE = 140;
+  let slideX = 0, slideA = 1;
+  const updateSlide = (t) => {
+    const p = Math.min(1, (t - slide.t0) / (slide.phase === 'out' ? OUT : IN));
+    if (slide.phase === 'out') {
+      slideX = slide.x0 + (-SLIDE - slide.x0) * easeAway(p);
+      slideA = slide.a0 * (1 - easeFade(p));
+      if (p === 1) { swap(); slide = { phase: 'in', t0: t }; }
+    } else {
+      slideX = SLIDE * (1 - easeDrift(p));
+      slideA = easeFade(p);
+      if (p === 1) slide = null;
+    }
+  };
+
+  // Fixed depth along the line: the two strands cross near 18% of the width
+  // and the line recedes a little near 64%, which leaves those spots dimmer.
+  const staticDepth = baseX.map((x, i) => {
+    const u = x + REF_W / 2;
+    const h = Math.exp(-(((u - 200) / 80) ** 2));
+    const s = smoothstep(u, 130, 270);
+    return 200 * h * (i % 2 === 0 ? s : 1 - s) + 45 * Math.exp(-(((u - 690) / 70) ** 2));
+  });
+
+  // Gaussian-smoothed noise along the line, normalised to unit RMS.
+  const smoothNoise = (sigma) => {
+    const pad = Math.ceil(sigma * 3);
+    const w = Array.from({ length: N + 2 * pad }, gauss);
+    const out = new Float32Array(N);
+    let ss = 0;
+    for (let i = 0; i < N; i++) {
+      let v = 0;
+      for (let k = -pad; k <= pad; k++) v += w[i + pad + k] * Math.exp(-(k * k) / (2 * sigma * sigma));
+      out[i] = v;
+      ss += v * v;
+    }
+    const rms = Math.sqrt(ss / N) || 1;
+    for (let i = 0; i < N; i++) out[i] /= rms;
+    return out;
+  };
+
+  // Loudness of the voice band in dB, averaged in power.
+  const levelDb = () => {
+    if (!analyser || audio.paused) return -120;
+    analyser.getFloatFrequencyData(fft);
+    const hz = audioCtx.sampleRate / analyser.fftSize;
+    const a = Math.max(1, Math.floor(80 / hz));
+    const b = Math.min(fft.length - 1, Math.ceil(4000 / hz));
+    let p = 0;
+    for (let k = a; k <= b; k++) p += 10 ** (fft[k] / 10);
+    return 10 * Math.log10(p / (b - a + 1) + 1e-20);
+  };
+
+  const step = () => {
+    const x = clamp((levelDb() + 68) / 25, 0, 1.3) ** 2;
+    env = x > env ? x : 0.7 * env + 0.3 * x;
+    const A = 113 * env;
+    const E = smoothNoise(10), S = smoothNoise(1.5), Z = smoothNoise(5);
+    const e = new Float32Array(N);
+    let ss = 0;
+    for (let i = 0; i < N; i++) {
+      e[i] = (0.55 + 0.6 * Math.abs(E[i])) * Math.abs(0.8 * gauss() + 0.4 * S[i]);
+      ss += e[i] * e[i];
+    }
+    const rms = Math.sqrt(ss / N) || 1;
+    const parity = frame & 1;
+    for (let i = 0; i < N; i++) {
+      // Odd and even points move as two mirrored strands, swapping each step.
+      const sgn = (i + parity) & 1 ? -1 : 1;
+      ys[i] = clamp(sgn * (A * e[i] / rms + 0.8 * Math.abs(gauss())), -240, 240);
+      zs[i] = staticDepth[i] + A * 1.6 * Z[i];
+      xs[i] = baseX[i] + A * 0.06 * gauss();
+      bright[i] = clamp(Math.exp(-Math.max(0, zs[i]) / 110), 0.12, 1);
+    }
+    frame++;
+  };
+
+  // One white point and its glow, drawn once per size and stamped N times.
+  let sprite, spriteR, coreR;
+  const makeSprite = (dpr, k) => {
+    coreR = Math.max(1.1 * dpr, 2.1 * k);
+    spriteR = Math.ceil(coreR * 9);
+    sprite = document.createElement('canvas');
+    sprite.width = sprite.height = spriteR * 2;
+    const g = sprite.getContext('2d');
+    const c = coreR / spriteR;
+    const grad = g.createRadialGradient(spriteR, spriteR, 0, spriteR, spriteR, spriteR);
+    grad.addColorStop(0, 'rgb(244 244 242 / 1)');
+    grad.addColorStop(c * 0.8, 'rgb(244 244 242 / 1)');
+    grad.addColorStop(c * 1.15, 'rgb(244 244 242 / 0.42)');
+    grad.addColorStop(c * 2.5, 'rgb(244 244 242 / 0.16)');
+    grad.addColorStop(0.6, 'rgb(244 244 242 / 0.045)');
+    grad.addColorStop(1, 'rgb(244 244 242 / 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, spriteR * 2, spriteR * 2);
+  };
+
+  let k = 1, dist = 1, yFit = 1;
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    k = canvas.width / REF_W;
+    const visH = REF_W * h / w;
+    dist = (visH / 2) / Math.tan((5 * Math.PI) / 180); // a 10 degree lens
+    yFit = Math.min(1, (visH / 2 - 20) / 240); // a short canvas keeps every point in
+    makeSprite(dpr, k);
+    draw();
+  };
+
+  const draw = () => {
+    const W = canvas.width, H = canvas.height;
+    ctx2d.globalCompositeOperation = 'source-over';
+    ctx2d.globalAlpha = 1;
+    ctx2d.clearRect(0, 0, W, H);
+    ctx2d.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < N; i++) {
+      const s = dist / (dist + zs[i]);
+      const r = spriteR * s;
+      const x = W / 2 + (xs[i] + slideX) * s * k;
+      const a = bright[i] * edgeFade(clamp(x / W, 0, 1)) * slideA;
+      if (a <= 0.002) continue;
+      ctx2d.globalAlpha = a;
+      ctx2d.drawImage(sprite, x - r, H / 2 - ys[i] * yFit * s * k - r, r * 2, r * 2);
+    }
+  };
+
+  let raf = 0, last = 0;
+  const loop = (t) => {
+    // The points move at 25 fps; a slide is drawn on every frame.
+    let dirty = false;
+    if (t - last >= 1000 / FPS - 1) {
+      last = t;
+      step();
+      dirty = true;
+    }
+    if (slide) { updateSlide(t); dirty = true; }
+    if (dirty) draw();
+    // Keep going while sound plays or the line slides, then until the strands have closed.
+    raf = slide || !audio.paused || env > 0.002 ? requestAnimationFrame(loop) : 0;
+  };
+  function start() { if (!raf) raf = requestAnimationFrame(loop); }
+
+  step();
+  new ResizeObserver(resize).observe(canvas);
+})();

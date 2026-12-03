@@ -28,3 +28,6 @@ assets/font/ABCAreal/
 
 # Source animation files
 assets/logos/animation/
+# Audio extract masters (WAV) and test encodes, kept locally; the site serves the .m4a
+assets/audio-extracts/*.wav
+assets/audio-extracts/*TEST ONLY*

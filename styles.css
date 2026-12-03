@@ -2118,6 +2118,147 @@ body.is-locked { overflow: hidden; }
   }
 }
 
+/* ---- Audio extracts (test page: /audio-spectre-test/) ---- */
+
+/* With JS off: each extract is a title over the browser's own audio controls.
+   script.js swaps the list for one player (.is-ready): a play button, a next
+   button and the spectrum of light points drawn on a canvas. */
+.spectrum-heading {
+  margin: var(--space-xl) 0 var(--space-m);
+  font-size: clamp(1.6rem, 4vw, 3.25rem);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.extract-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-m);
+}
+
+.extract-title {
+  margin: 0 0 var(--space-s);
+  font-size: clamp(1.05rem, 1.9vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.extract-number { color: var(--muted); }
+
+.extract-list audio { width: min(100%, 30rem); }
+
+.extract-player.is-ready .extract-list { display: none; }
+
+.extract-ui {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-m);
+}
+
+.extract-controls {
+  display: flex;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  align-items: center;
+}
+
+.extract-play,
+.extract-next {
+  display: grid;
+  place-items: center;
+  width: clamp(4rem, 9vw, 6.5rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    filter 0.2s var(--ease-fade),
+    background-color 0.2s var(--ease-fade),
+    color 0.2s var(--ease-fade);
+}
+
+.extract-play { background: var(--fg); color: var(--bg); }
+.extract-next { background: var(--surface); color: var(--fg); }
+
+/* Hover (on devices that have it) and press: the next button turns into the
+   play button's colours, white with a dark glyph, and glows. */
+@media (hover: hover) {
+  .extract-play:hover { filter: var(--glow-filter); }
+  .extract-next:hover { background: var(--fg); color: var(--bg); filter: var(--glow-filter); }
+}
+
+.extract-play:active { filter: var(--glow-filter); }
+.extract-next:active { background: var(--fg); color: var(--bg); filter: var(--glow-filter); }
+
+.extract-play svg,
+.extract-next svg { width: 38%; height: 38%; fill: currentColor; }
+
+/* Play and pause share one cell and swap by scale and blur (after
+   transitions.dev's "icon swap"): the outgoing glyph shrinks, blurs and fades
+   as the incoming one grows out of the same blur. The play triangle sits a
+   touch right of centre, so it looks centred. */
+.extract-play svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.2s var(--ease-fade),
+    transform 0.3s cubic-bezier(0.2, 0, 0, 1),
+    filter 0.2s var(--ease-fade);
+}
+
+.extract-play .icon-play { transform: translateX(8%); }
+
+.extract-play .icon-pause,
+.extract-play.is-playing .icon-play {
+  opacity: 0;
+  transform: scale(0.25);
+  filter: blur(4px);
+}
+
+.extract-play.is-playing .icon-pause {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.extract-spectrum {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1080 / 400;
+}
+
+.extract-now {
+  margin: var(--space-s) 0 0;
+  font-size: clamp(0.875rem, 1.2vw, 1rem);
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.extract-now .extract-number { margin-right: 0.5em; }
+
+/* On Next the title leaves like a carousel caption (0.3s fade) and the next
+   one enters with the site's fade and drift (0.7s). Both are animations, not a
+   transition, so the two never overlap and the title cannot blink as it lands. */
+@keyframes fade-out { to { opacity: 0; } }
+.extract-now.is-leaving { animation: fade-out 0.3s var(--ease-fade) both; }
+.extract-now.is-entering {
+  animation:
+    fade-in 0.7s var(--ease-fade) both,
+    drift-in 0.7s var(--ease-drift) both;
+}
+
+/* Phones: same row as desktop, with smaller buttons and gaps so the spectrum
+   keeps most of the width. */
+@media (max-width: 46rem) {
+  .extract-ui { gap: var(--space-s); }
+  .extract-controls { gap: 0.5rem; }
+  .extract-play,
+  .extract-next { width: 3.25rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
