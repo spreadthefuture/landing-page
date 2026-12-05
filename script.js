@@ -889,7 +889,12 @@ if (contactOverlay && contactOpeners.length) {
   audio.addEventListener('ended', () => { if (soundOn) advance(); });
 
   // ---- The spectrum ----
-  const baseX = Array.from({ length: N }, (_, i) => ((i + 0.5) / N - 0.5) * REF_W);
+  // The line spans 94% of the canvas, so its end points keep their glow.
+  const SPAN = 0.94;
+  const baseX = Array.from({ length: N }, (_, i) => ((i + 0.5) / N - 0.5) * REF_W * SPAN);
+  // The last three points at each end swing a little less, so the line closes
+  // in on its centre at the tips instead of ending on a stray point.
+  const taper = Array.from({ length: N }, (_, i) => [0.45, 0.7, 0.9][Math.min(i, N - 1 - i)] ?? 1);
   const xs = new Float32Array(N);
   const ys = new Float32Array(N);
   const zs = new Float32Array(N);
@@ -905,10 +910,10 @@ if (contactOverlay && contactOpeners.length) {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   };
   const smoothstep = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  // Points fade in over the canvas's first and last 20%, on a squared
-  // smoothstep that keeps the tips dim for longer. The same on both sides; it
-  // follows where a point is drawn, so the line also fades as it slides off.
-  const edgeFade = (u) => smoothstep(Math.min(u, 1 - u), 0, 0.2) ** 2;
+  // Points stay at full brightness right to the ends of the line, as in the
+  // reference; only the canvas's outer 3% fades, which the line reaches when
+  // it slides off on Next.
+  const edgeFade = (u) => smoothstep(Math.min(u, 1 - u), 0, 0.03);
 
   // CSS-style cubic Bézier easing, for the slide on Next.
   const bezier = (x1, y1, x2, y2) => (t) => {
@@ -984,10 +989,10 @@ if (contactOverlay && contactOpeners.length) {
       // Each point jumps almost all the way (95%) to its new height, and a soft ceiling bends tall points in
       // under the top instead of flattening them against it.
       mag[i] = 0.05 * mag[i] + 0.95 * (A * e[i] / rms + 0.8 * Math.abs(gauss()));
-      ys[i] = sgn * CEIL * Math.tanh(mag[i] / CEIL);
-      zs[i] = A * 1.2 * Z[i];
+      ys[i] = sgn * CEIL * Math.tanh(mag[i] * taper[i] / CEIL);
+      zs[i] = A * 0.6 * Z[i];
       xs[i] = baseX[i] + A * 0.06 * gauss();
-      bright[i] = clamp(Math.exp(-Math.max(0, zs[i]) / 110), 0.12, 1);
+      bright[i] = clamp(Math.exp(-Math.max(0, zs[i]) / 400), 0.75, 1); // nearly all bright, as in the reference
     }
     frame++;
   };
