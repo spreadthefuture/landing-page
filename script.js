@@ -756,6 +756,7 @@ if (contactOverlay && contactOpeners.length) {
   const FPS = 25;
   const AMP = 120; // strand height at full loudness, frame px (outliers reach ~2x)
   const CEIL = 235; // points ease into this height rather than stopping at it
+  const LEAD = 0.05; // seconds the line reads ahead of the audio
   const REST = 0.07; // resting envelope, so the line is never still
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -959,13 +960,15 @@ if (contactOverlay && contactOpeners.length) {
   const level = () => {
     const l = loudness.get(extracts[index].src);
     if (!l || (slide && slide.phase === 'out')) return 0;
-    return l.frames[Math.floor(clock * FPS)] || 0;
+    // Read 50ms ahead, which makes up for the smoothing below: without it the
+    // line trails the voice.
+    return l.frames[Math.floor((clock + LEAD) * FPS)] || 0;
   };
 
   const step = () => {
     const x = level();
-    // Rises over ~0.1s, falls back over ~0.4s: no jump on a single syllable.
-    env += (x - env) * (x > env ? 0.45 : 0.15);
+    // Rises within a frame or two, falls back over ~0.25s.
+    env += (x - env) * (x > env ? 0.8 : 0.25);
     const A = AMP * (REST + env);
     const E = smoothNoise(10), S = smoothNoise(1.5), Z = smoothNoise(5);
     const e = new Float32Array(N);
@@ -979,10 +982,10 @@ if (contactOverlay && contactOpeners.length) {
     for (let i = 0; i < N; i++) {
       // Odd and even points move as two mirrored strands, swapping each step.
       const sgn = (i + parity) & 1 ? -1 : 1;
-      // Each point moves halfway to its new height, which keeps the crackle
-      // but takes the edge off it, and a soft ceiling bends tall points in
+      // Each point moves 70% of the way to its new height, which keeps the
+      // crackle snappy but takes the edge off it, and a soft ceiling bends tall points in
       // under the top instead of flattening them against it.
-      mag[i] = 0.5 * mag[i] + 0.5 * (A * e[i] / rms + 0.8 * Math.abs(gauss()));
+      mag[i] = 0.3 * mag[i] + 0.7 * (A * e[i] / rms + 0.8 * Math.abs(gauss()));
       ys[i] = sgn * CEIL * Math.tanh(mag[i] / CEIL);
       zs[i] = A * 1.2 * Z[i];
       xs[i] = baseX[i] + A * 0.06 * gauss();

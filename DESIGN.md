@@ -529,10 +529,11 @@ sentences and before the loudness is ready.
 
 **Calibration (kept calm on purpose).** Band loudness maps from -46 dB (a pause) to -10 dB
 (the loudest words), squared, so normal speech sits a little under half. The envelope rises
-over ~0.1s and falls over ~0.4s, so a single syllable never makes the line jump. The strand
+within a frame or two and falls over ~0.25s, and the loudness is read 50ms ahead of the
+audio so the smoothing does not leave the line trailing the voice. The strand
 height at full loudness is 120 frame px; individual points reach about 2x that, and a tanh
 ceiling at 235 bends them in under the top instead of clipping them flat. Each point moves
-halfway to its new random height every 40ms: the crackle stays, its edge goes. An earlier
+70% of the way to its new random height every 40ms: the crackle stays, its edge goes. An earlier
 mapping was about 3x hotter and hit the clamp on ordinary speech, which read as violent. The canvas stops drawing while off screen.
 
 **Next** (by hand, or at the end of an extract): the line slides 140 frame px left and fades (0.3s, ease-in), the sound
