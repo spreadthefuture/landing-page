@@ -544,7 +544,7 @@ the site's fade and drift. The edge fade follows where each point is drawn, so t
 line also dims as it slides off. A press mid-slide skips on from where the line is.
 Under reduced motion it swaps at once.
 
-The spectrum: 100 `--fg` points with a short glow (halo 5x the core radius), on a line that splits into two
+The spectrum: 100 `--fg` points with a soft-edged core and a wide, faint halo (7x the core radius, after the reference video), on a line that splits into two
 mirrored strands as the voice gets louder. After the reference video: the line spans 94% of the canvas and its points stay at full brightness right to the ends (only the canvas's outer 3% fades, for the slide on Next), the last three points at each end swing a little less so the tips close in, and depth barely dims a point (75% at the least). An earlier version faded the line over 20% at each end and dimmed far points to 12%, which made the ends wispy and the line patchy.
 redrawn at 25 fps. No fixed depth along the line (an earlier version had the strands cross near 18% of the width, which made the left end look different from the right). Plain 2D canvas, no library (the reference used
 Three.js and a bloom pass). Audio is AAC `.m4a`, ~160 kbps, under

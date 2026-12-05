@@ -1001,16 +1001,18 @@ if (contactOverlay && contactOpeners.length) {
   let sprite, spriteR, coreR;
   const makeSprite = (dpr, k) => {
     coreR = Math.max(1.1 * dpr, 2.1 * k);
-    spriteR = Math.ceil(coreR * 5);
+    spriteR = Math.ceil(coreR * 7);
     sprite = document.createElement('canvas');
     sprite.width = sprite.height = spriteR * 2;
     const g = sprite.getContext('2d');
     const c = coreR / spriteR;
     const grad = g.createRadialGradient(spriteR, spriteR, 0, spriteR, spriteR, spriteR);
     grad.addColorStop(0, 'rgb(244 244 242 / 1)');
-    grad.addColorStop(c * 0.85, 'rgb(244 244 242 / 1)');
-    grad.addColorStop(c * 1.15, 'rgb(244 244 242 / 0.28)');
-    grad.addColorStop(c * 2.2, 'rgb(244 244 242 / 0.07)');
+    // A soft-edged core and a wide, faint halo, after the reference video.
+    grad.addColorStop(c * 0.6, 'rgb(244 244 242 / 1)');
+    grad.addColorStop(c * 1.3, 'rgb(244 244 242 / 0.4)');
+    grad.addColorStop(c * 2.4, 'rgb(244 244 242 / 0.12)');
+    grad.addColorStop(c * 4, 'rgb(244 244 242 / 0.05)');
     grad.addColorStop(1, 'rgb(244 244 242 / 0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, spriteR * 2, spriteR * 2);
