@@ -754,9 +754,7 @@ if (contactOverlay && contactOpeners.length) {
   const N = 100;
   const REF_W = 1080; // every distance below is in pixels of a 1080-wide frame
   const FPS = 25;
-  const AMP = 120; // strand height at full loudness, frame px (outliers reach ~2x)
-  const CEIL = 235; // points ease into this height rather than stopping at it
-  const LEAD = 0.02; // seconds the line reads ahead of the audio
+  const AMP = 132; // strand height at full loudness, frame px
   const REST = 0.07; // resting envelope, so the line is never still
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -797,9 +795,8 @@ if (contactOverlay && contactOpeners.length) {
       let ss = 0;
       for (let n = f * hop; n < end; n++) ss += pcm[n] * pcm[n];
       const db = 10 * Math.log10(ss / Math.max(1, end - f * hop) + 1e-12);
-      // About -46 dB is a pause, -10 dB the loudest words. Squared, so normal
-      // speech (around -21 dB) sits a little under half.
-      frames[f] = clamp((db + 46) / 36, 0, 1) ** 2;
+      // About -48 dB is a pause, -16 dB a loud word.
+      frames[f] = clamp((db + 48) / 32, 0, 1.3) ** 2;
     }
     loudness.set(src, { frames, duration: decoded.duration });
   };
@@ -889,16 +886,10 @@ if (contactOverlay && contactOpeners.length) {
   audio.addEventListener('ended', () => { if (soundOn) advance(); });
 
   // ---- The spectrum ----
-  // The line spans 94% of the canvas, so its end points keep their glow.
-  const SPAN = 0.94;
-  const baseX = Array.from({ length: N }, (_, i) => ((i + 0.5) / N - 0.5) * REF_W * SPAN);
-  // The last three points at each end swing a little less, so the line closes
-  // in on its centre at the tips instead of ending on a stray point.
-  const taper = Array.from({ length: N }, (_, i) => [0.45, 0.7, 0.9][Math.min(i, N - 1 - i)] ?? 1);
+  const baseX = Array.from({ length: N }, (_, i) => ((i + 0.5) / N - 0.5) * REF_W);
   const xs = new Float32Array(N);
   const ys = new Float32Array(N);
   const zs = new Float32Array(N);
-  const mag = new Float32Array(N); // each point's distance from the centre line
   const bright = new Float32Array(N);
   let env = 0;
   let frame = 0;
@@ -910,10 +901,10 @@ if (contactOverlay && contactOpeners.length) {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   };
   const smoothstep = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  // Points stay at full brightness right to the ends of the line, as in the
-  // reference; only the canvas's outer 3% fades, which the line reaches when
-  // it slides off on Next.
-  const edgeFade = (u) => smoothstep(Math.min(u, 1 - u), 0, 0.03);
+  // Points fade in over the canvas's first and last 20%, on a squared
+  // smoothstep that keeps the tips dim for longer. The same on both sides; it
+  // follows where a point is drawn, so the line also fades as it slides off.
+  const edgeFade = (u) => smoothstep(Math.min(u, 1 - u), 0, 0.2) ** 2;
 
   // CSS-style cubic Bézier easing, for the slide on Next.
   const bezier = (x1, y1, x2, y2) => (t) => {
@@ -965,14 +956,12 @@ if (contactOverlay && contactOpeners.length) {
   const level = () => {
     const l = loudness.get(extracts[index].src);
     if (!l || (slide && slide.phase === 'out')) return 0;
-    // Read 20ms ahead: half a 40ms frame, so a frame shows the sound it lands on.
-    return l.frames[Math.floor((clock + LEAD) * FPS)] || 0;
+    return l.frames[Math.floor(clock * FPS)] || 0;
   };
 
   const step = () => {
     const x = level();
-    // Rises at once, falls back over ~0.25s.
-    env += (x - env) * (x > env ? 1 : 0.25);
+    env = x > env ? x : 0.7 * env + 0.3 * x;
     const A = AMP * (REST + env);
     const E = smoothNoise(10), S = smoothNoise(1.5), Z = smoothNoise(5);
     const e = new Float32Array(N);
@@ -986,13 +975,10 @@ if (contactOverlay && contactOpeners.length) {
     for (let i = 0; i < N; i++) {
       // Odd and even points move as two mirrored strands, swapping each step.
       const sgn = (i + parity) & 1 ? -1 : 1;
-      // Each point jumps almost all the way (95%) to its new height, and a soft ceiling bends tall points in
-      // under the top instead of flattening them against it.
-      mag[i] = 0.05 * mag[i] + 0.95 * (A * e[i] / rms + 0.8 * Math.abs(gauss()));
-      ys[i] = sgn * CEIL * Math.tanh(mag[i] * taper[i] / CEIL);
-      zs[i] = A * 0.6 * Z[i];
+      ys[i] = clamp(sgn * (A * e[i] / rms + 0.8 * Math.abs(gauss())), -240, 240);
+      zs[i] = A * 1.6 * Z[i];
       xs[i] = baseX[i] + A * 0.06 * gauss();
-      bright[i] = clamp(Math.exp(-Math.max(0, zs[i]) / 400), 0.75, 1); // nearly all bright, as in the reference
+      bright[i] = clamp(Math.exp(-Math.max(0, zs[i]) / 110), 0.12, 1);
     }
     frame++;
   };
@@ -1001,18 +987,16 @@ if (contactOverlay && contactOpeners.length) {
   let sprite, spriteR, coreR;
   const makeSprite = (dpr, k) => {
     coreR = Math.max(1.1 * dpr, 2.1 * k);
-    spriteR = Math.ceil(coreR * 7);
+    spriteR = Math.ceil(coreR * 5);
     sprite = document.createElement('canvas');
     sprite.width = sprite.height = spriteR * 2;
     const g = sprite.getContext('2d');
     const c = coreR / spriteR;
     const grad = g.createRadialGradient(spriteR, spriteR, 0, spriteR, spriteR, spriteR);
     grad.addColorStop(0, 'rgb(244 244 242 / 1)');
-    // A soft-edged core and a wide, faint halo, after the reference video.
-    grad.addColorStop(c * 0.6, 'rgb(244 244 242 / 1)');
-    grad.addColorStop(c * 1.3, 'rgb(244 244 242 / 0.4)');
-    grad.addColorStop(c * 2.4, 'rgb(244 244 242 / 0.12)');
-    grad.addColorStop(c * 4, 'rgb(244 244 242 / 0.05)');
+    grad.addColorStop(c * 0.85, 'rgb(244 244 242 / 1)');
+    grad.addColorStop(c * 1.15, 'rgb(244 244 242 / 0.28)');
+    grad.addColorStop(c * 2.2, 'rgb(244 244 242 / 0.07)');
     grad.addColorStop(1, 'rgb(244 244 242 / 0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, spriteR * 2, spriteR * 2);

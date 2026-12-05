@@ -525,16 +525,7 @@ Each file is decoded once on load with an `OfflineAudioContext` (no gesture need
 the loudness of its 80 to 4000 Hz band every 40ms, so the line follows the voice with the
 sound on or off. While muted, a clock stands in for the audio; turning the sound on starts
 the audio at that clock. A resting amplitude (7% of full) keeps the points moving between
-sentences and before the loudness is ready.
-
-**Calibration (kept calm on purpose).** Band loudness maps from -46 dB (a pause) to -10 dB
-(the loudest words), squared, so normal speech sits a little under half. The envelope rises
-at once and falls over ~0.25s; the loudness is read 20ms (half a frame) ahead of the audio.
-More smoothing than this was tried and made the line trail the voice. The strand
-height at full loudness is 120 frame px; individual points reach about 2x that, and a tanh
-ceiling at 235 bends them in under the top instead of clipping them flat. Each point moves
-95% of the way to its new random height every 40ms. An earlier
-mapping was about 3x hotter and hit the clamp on ordinary speech, which read as violent. The canvas stops drawing while off screen.
+sentences and before the loudness is ready. The canvas stops drawing while off screen.
 
 **Next** (by hand, or at the end of an extract): the line slides 140 frame px left and fades (0.3s, ease-in), the sound
 fades out with it and the title fades out like a carousel caption. Then the next
@@ -544,8 +535,8 @@ the site's fade and drift. The edge fade follows where each point is drawn, so t
 line also dims as it slides off. A press mid-slide skips on from where the line is.
 Under reduced motion it swaps at once.
 
-The spectrum: 100 `--fg` points with a soft-edged core and a wide, faint halo (7x the core radius, after the reference video), on a line that splits into two
-mirrored strands as the voice gets louder. After the reference video: the line spans 94% of the canvas and its points stay at full brightness right to the ends (only the canvas's outer 3% fades, for the slide on Next), the last three points at each end swing a little less so the tips close in, and depth barely dims a point (75% at the least). An earlier version faded the line over 20% at each end and dimmed far points to 12%, which made the ends wispy and the line patchy.
+The spectrum: 100 `--fg` points with a short glow (halo 5x the core radius), on a line that splits into two
+mirrored strands as the voice gets louder and fades out over the canvas's first and last 20% (squared smoothstep), the same on both sides,
 redrawn at 25 fps. No fixed depth along the line (an earlier version had the strands cross near 18% of the width, which made the left end look different from the right). Plain 2D canvas, no library (the reference used
 Three.js and a bloom pass). Audio is AAC `.m4a`, ~160 kbps, under
 `assets/audio-extracts/`.
