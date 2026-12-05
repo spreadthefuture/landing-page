@@ -754,7 +754,8 @@ if (contactOverlay && contactOpeners.length) {
   const N = 100;
   const REF_W = 1080; // every distance below is in pixels of a 1080-wide frame
   const FPS = 25;
-  const AMP = 132; // strand height at full loudness, frame px
+  const AMP = 85; // strand height at full loudness, frame px (outliers reach ~3x)
+  const CEIL = 235; // points ease into this height rather than stopping at it
   const REST = 0.07; // resting envelope, so the line is never still
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -795,8 +796,9 @@ if (contactOverlay && contactOpeners.length) {
       let ss = 0;
       for (let n = f * hop; n < end; n++) ss += pcm[n] * pcm[n];
       const db = 10 * Math.log10(ss / Math.max(1, end - f * hop) + 1e-12);
-      // About -48 dB is a pause, -16 dB a loud word.
-      frames[f] = clamp((db + 48) / 32, 0, 1.3) ** 2;
+      // About -46 dB is a pause, -10 dB the loudest words. Squared, so normal
+      // speech (around -21 dB) sits a little under half.
+      frames[f] = clamp((db + 46) / 36, 0, 1) ** 2;
     }
     loudness.set(src, { frames, duration: decoded.duration });
   };
@@ -890,6 +892,7 @@ if (contactOverlay && contactOpeners.length) {
   const xs = new Float32Array(N);
   const ys = new Float32Array(N);
   const zs = new Float32Array(N);
+  const mag = new Float32Array(N); // each point's distance from the centre line
   const bright = new Float32Array(N);
   let env = 0;
   let frame = 0;
@@ -961,7 +964,8 @@ if (contactOverlay && contactOpeners.length) {
 
   const step = () => {
     const x = level();
-    env = x > env ? x : 0.7 * env + 0.3 * x;
+    // Rises over ~0.1s, falls back over ~0.4s: no jump on a single syllable.
+    env += (x - env) * (x > env ? 0.45 : 0.15);
     const A = AMP * (REST + env);
     const E = smoothNoise(10), S = smoothNoise(1.5), Z = smoothNoise(5);
     const e = new Float32Array(N);
@@ -975,8 +979,12 @@ if (contactOverlay && contactOpeners.length) {
     for (let i = 0; i < N; i++) {
       // Odd and even points move as two mirrored strands, swapping each step.
       const sgn = (i + parity) & 1 ? -1 : 1;
-      ys[i] = clamp(sgn * (A * e[i] / rms + 0.8 * Math.abs(gauss())), -240, 240);
-      zs[i] = A * 1.6 * Z[i];
+      // Each point moves halfway to its new height, which keeps the crackle
+      // but takes the edge off it, and a soft ceiling bends tall points in
+      // under the top instead of flattening them against it.
+      mag[i] = 0.5 * mag[i] + 0.5 * (A * e[i] / rms + 0.8 * Math.abs(gauss()));
+      ys[i] = sgn * CEIL * Math.tanh(mag[i] / CEIL);
+      zs[i] = A * 1.2 * Z[i];
       xs[i] = baseX[i] + A * 0.06 * gauss();
       bright[i] = clamp(Math.exp(-Math.max(0, zs[i]) / 110), 0.12, 1);
     }

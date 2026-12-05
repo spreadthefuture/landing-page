@@ -525,7 +525,15 @@ Each file is decoded once on load with an `OfflineAudioContext` (no gesture need
 the loudness of its 80 to 4000 Hz band every 40ms, so the line follows the voice with the
 sound on or off. While muted, a clock stands in for the audio; turning the sound on starts
 the audio at that clock. A resting amplitude (7% of full) keeps the points moving between
-sentences and before the loudness is ready. The canvas stops drawing while off screen.
+sentences and before the loudness is ready.
+
+**Calibration (kept calm on purpose).** Band loudness maps from -46 dB (a pause) to -10 dB
+(the loudest words), squared, so normal speech sits a little under half. The envelope rises
+over ~0.1s and falls over ~0.4s, so a single syllable never makes the line jump. The strand
+height at full loudness is 85 frame px; individual points reach about 3x that, and a tanh
+ceiling at 235 bends them in under the top instead of clipping them flat. Each point moves
+halfway to its new random height every 40ms: the crackle stays, its edge goes. An earlier
+mapping was about 3x hotter and hit the clamp on ordinary speech, which read as violent. The canvas stops drawing while off screen.
 
 **Next** (by hand, or at the end of an extract): the line slides 140 frame px left and fades (0.3s, ease-in), the sound
 fades out with it and the title fades out like a carousel caption. Then the next
