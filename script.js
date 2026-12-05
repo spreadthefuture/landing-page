@@ -695,15 +695,20 @@ if (contactOverlay && contactOpeners.length) {
 // Audio extracts, as one player with a spectrum of light points (test page:
 // /audio-spectre-test/). Without this each extract keeps its native controls.
 //
-// The spectrum is a line of 100 points that splits into two mirrored strands
-// as the voice gets louder, after the reference animation. Every 40ms (25 fps,
-// the reference's frame rate) the loudness of the voice band, 80 to 4000 Hz,
-// read from a Web Audio AnalyserNode, drives an envelope (instant attack,
-// slow release), and each point gets a new height from smoothed noise scaled by
-// it. Depth only dims and shrinks points slightly, as through a long lens.
-// Drawn on a plain 2D canvas: one pre-rendered glow sprite per point, added
-// with 'lighter', which stands in for the reference's WebGL bloom without a
-// library. It only animates while sound plays or the points are settling.
+// The spectrum never stops: it runs through the extracts one after the other,
+// in silence by default, and the sound button only decides whether you hear
+// them. Each extract is decoded once on load (an OfflineAudioContext needs no
+// gesture) into the loudness of its voice band, 80 to 4000 Hz, every 40ms, so
+// the line follows the voice whether the sound is on or off. While the sound is
+// off a clock stands in for the audio; turning it on starts the audio where
+// that clock is. A small resting amplitude keeps the points moving between
+// sentences and before the loudness is ready.
+//
+// The line is 100 points that split into two mirrored strands as the voice
+// gets louder. Every 40ms (25 fps) the loudness drives an envelope (instant
+// attack, slow release), and each point gets a new height from smoothed noise
+// scaled by it. Drawn on a plain 2D canvas: one pre-rendered glow sprite per
+// point, added with 'lighter'. It pauses while the canvas is off screen.
 (() => {
   const player = document.querySelector('.extract-player');
   if (!player) return;
@@ -724,9 +729,9 @@ if (contactOverlay && contactOpeners.length) {
   ui.className = 'extract-ui';
   ui.innerHTML = `
     <div class="extract-controls">
-      <button class="extract-play" type="button" aria-label="Play">
-        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v19L21 12z"/></svg>
-        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>
+      <button class="extract-sound" type="button" aria-label="Sound" aria-pressed="false">
+        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.5h4L12 4v16l-5.5-4.5h-4z"/><path d="M15.5 9l5.5 6M21 9l-5.5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.5h4L12 4v16l-5.5-4.5h-4z"/><path d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.6 5.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </button>
       <button class="extract-next" type="button" aria-label="Next extract">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16l12-8zM17 4h3v16h-3z"/></svg>
@@ -739,30 +744,76 @@ if (contactOverlay && contactOpeners.length) {
   player.append(ui, now);
   player.classList.add('is-ready');
 
-  const playBtn = ui.querySelector('.extract-play');
+  const soundBtn = ui.querySelector('.extract-sound');
   const nextBtn = ui.querySelector('.extract-next');
   const canvas = ui.querySelector('canvas');
   const ctx2d = canvas.getContext('2d');
   const showTitle = () => { now.innerHTML = extracts[index].title; };
   showTitle();
 
-  // Web Audio, set up on the first press: browsers only start it after a gesture.
-  // The gain sits before the analyser, so fading the sound out on Next also
-  // settles the line.
-  let audioCtx, analyser, fft, gain;
+  const N = 100;
+  const REF_W = 1080; // every distance below is in pixels of a 1080-wide frame
+  const FPS = 25;
+  const AMP = 132; // strand height at full loudness, frame px
+  const REST = 0.07; // resting envelope, so the line is never still
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  // ---- Loudness, decoded once per file ----
+  const loudness = new Map(); // src -> { frames, duration } once ready
+  const analyse = async (src) => {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) return;
+    const data = await (await fetch(src)).arrayBuffer();
+    const decoded = await new Promise((res, rej) => {
+      const p = new OAC(1, 1, 44100).decodeAudioData(data, res, rej);
+      if (p && p.then) p.then(res, rej);
+    });
+    const sr = decoded.sampleRate;
+    const off = new OAC(1, decoded.length, sr);
+    const source = off.createBufferSource();
+    source.buffer = decoded;
+    const hp = off.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 80;
+    const lp = off.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 4000;
+    source.connect(hp);
+    hp.connect(lp);
+    lp.connect(off.destination);
+    source.start();
+    const rendered = await new Promise((res) => {
+      off.oncomplete = (e) => res(e.renderedBuffer);
+      const p = off.startRendering();
+      if (p && p.then) p.then(res);
+    });
+    const pcm = rendered.getChannelData(0);
+    const hop = Math.round(sr / FPS);
+    const frames = new Float32Array(Math.ceil(pcm.length / hop));
+    for (let f = 0; f < frames.length; f++) {
+      const end = Math.min(pcm.length, (f + 1) * hop);
+      let ss = 0;
+      for (let n = f * hop; n < end; n++) ss += pcm[n] * pcm[n];
+      const db = 10 * Math.log10(ss / Math.max(1, end - f * hop) + 1e-12);
+      // About -48 dB is a pause, -16 dB a loud word.
+      frames[f] = clamp((db + 48) / 32, 0, 1.3) ** 2;
+    }
+    loudness.set(src, { frames, duration: decoded.duration });
+  };
+  [...new Set(extracts.map((x) => x.src))].forEach((src) => analyse(src).catch(() => {}));
+
+  // ---- Sound ----
+  // Web Audio, set up on the first press: browsers only start it after a
+  // gesture. The gain fades the sound in and out on Next.
+  let audioCtx, gain;
   const setUpAudio = () => {
     if (audioCtx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     audioCtx = new AC();
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 2048;
-    analyser.smoothingTimeConstant = 0;
-    fft = new Float32Array(analyser.frequencyBinCount);
     gain = audioCtx.createGain();
     audioCtx.createMediaElementSource(audio).connect(gain);
-    gain.connect(analyser);
-    analyser.connect(audioCtx.destination);
+    gain.connect(audioCtx.destination);
   };
   const rampGain = (to, seconds) => {
     if (!gain) return;
@@ -772,71 +823,69 @@ if (contactOverlay && contactOpeners.length) {
     gain.gain.linearRampToValueAtTime(to, t + seconds);
   };
 
-  playBtn.addEventListener('click', async () => {
+  let soundOn = false;
+  let clock = 0; // seconds into the current extract
+  const setSound = (on) => {
+    soundOn = on;
+    soundBtn.classList.toggle('is-on', on);
+    soundBtn.setAttribute('aria-pressed', String(on));
+  };
+  const playFrom = async (t) => {
+    try {
+      if (audioCtx) await audioCtx.resume();
+      if (audio.readyState < 1) {
+        await new Promise((res) => audio.addEventListener('loadedmetadata', res, { once: true }));
+      }
+      audio.currentTime = t;
+      if (gain) gain.gain.setValueAtTime(0, audioCtx.currentTime);
+      await audio.play();
+      rampGain(1, 0.15);
+    } catch {
+      setSound(false);
+    }
+  };
+
+  soundBtn.addEventListener('click', () => {
     setUpAudio();
-    // While the old extract slides out, play and pause act on the next one.
+    setSound(!soundOn);
+    // While the old extract slides out, the next one starts (or not) on arrival.
     if (slide && slide.phase === 'out') {
-      resume = !resume;
-      if (!resume) audio.pause();
+      if (!soundOn) audio.pause();
       return;
     }
-    if (audio.paused) {
-      try {
-        if (audioCtx) await audioCtx.resume();
-        await audio.play();
-      } catch {}
-    } else {
-      audio.pause();
-    }
+    if (soundOn) playFrom(clock);
+    else { clock = audio.currentTime; audio.pause(); }
   });
-  // Next: the line slides left and fades while the sound and the title fade
-  // out (0.3s), then the next extract's line glides in from the right on the
-  // site's drift curve and its title rises in with the caption entrance (0.7s).
-  // A press mid-slide skips on from wherever the line is.
-  let slide = null, resume = false;
+
+  // Next, by hand or at the end of an extract: the line slides left and fades
+  // while the sound and the title fade out (0.3s), then the next extract's line
+  // glides in from the right on the site's drift curve and its title rises in
+  // with the caption entrance (0.7s). A press mid-slide skips on from wherever
+  // the line is.
+  let slide = null, visible = true;
   const swap = () => {
+    clock = 0;
     audio.src = extracts[index].src;
     showTitle();
     now.classList.remove('is-leaving', 'is-entering');
     void now.offsetWidth; // restart the entrance
     now.classList.add('is-entering');
-    if (gain) gain.gain.setValueAtTime(resume ? 0 : 1, audioCtx.currentTime);
-    if (resume) {
-      if (audioCtx) audioCtx.resume();
-      audio.play().catch(() => {});
-      rampGain(1, 0.15);
-    }
+    if (soundOn) playFrom(0);
   };
-  nextBtn.addEventListener('click', () => {
+  const advance = () => {
     index = (index + 1) % extracts.length;
-    if (calm.matches) {
-      resume = !audio.paused;
-      swap();
-      return;
-    }
+    if (calm.matches || !visible) { swap(); return; }
     if (!slide || slide.phase === 'in') {
-      resume = !audio.paused;
       slide = { phase: 'out', t0: performance.now(), x0: slideX, a0: slideA };
-      if (resume) rampGain(0, OUT / 1000);
+      if (soundOn) rampGain(0, OUT / 1000);
       now.classList.remove('is-entering');
       now.classList.add('is-leaving');
-      start();
     }
-  });
-  audio.addEventListener('play', () => {
-    playBtn.classList.add('is-playing');
-    playBtn.setAttribute('aria-label', 'Pause');
-    start();
-  });
-  audio.addEventListener('pause', () => {
-    playBtn.classList.remove('is-playing');
-    playBtn.setAttribute('aria-label', 'Play');
-  });
+  };
+  nextBtn.addEventListener('click', advance);
+  audio.addEventListener('ended', () => { if (soundOn) advance(); });
 
   // ---- The spectrum ----
-  const N = 100;
-  const REF_W = 1080; // every distance below is in pixels of a 1080-wide frame
-  const FPS = 25;
   const baseX = Array.from({ length: N }, (_, i) => ((i + 0.5) / N - 0.5) * REF_W);
   const xs = new Float32Array(N);
   const ys = new Float32Array(N);
@@ -851,12 +900,10 @@ if (contactOverlay && contactOpeners.length) {
     while (v === 0) v = Math.random();
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   };
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const smoothstep = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   // Points fade in over the canvas's first and last 20%, on a squared
-  // smoothstep that keeps the tips dim for longer, so neither end of the line
-  // (nor its glow) stops abruptly, even on loud peaks. It follows where a point
-  // is drawn, so the line also fades as it slides off on Next.
+  // smoothstep that keeps the tips dim for longer. The same on both sides; it
+  // follows where a point is drawn, so the line also fades as it slides off.
   const edgeFade = (u) => smoothstep(Math.min(u, 1 - u), 0, 0.2) ** 2;
 
   // CSS-style cubic Bézier easing, for the slide on Next.
@@ -889,15 +936,6 @@ if (contactOverlay && contactOpeners.length) {
     }
   };
 
-  // Fixed depth along the line: the two strands cross near 18% of the width
-  // and the line recedes a little near 64%, which leaves those spots dimmer.
-  const staticDepth = baseX.map((x, i) => {
-    const u = x + REF_W / 2;
-    const h = Math.exp(-(((u - 200) / 80) ** 2));
-    const s = smoothstep(u, 130, 270);
-    return 200 * h * (i % 2 === 0 ? s : 1 - s) + 45 * Math.exp(-(((u - 690) / 70) ** 2));
-  });
-
   // Gaussian-smoothed noise along the line, normalised to unit RMS.
   const smoothNoise = (sigma) => {
     const pad = Math.ceil(sigma * 3);
@@ -915,22 +953,16 @@ if (contactOverlay && contactOpeners.length) {
     return out;
   };
 
-  // Loudness of the voice band in dB, averaged in power.
-  const levelDb = () => {
-    if (!analyser || audio.paused) return -120;
-    analyser.getFloatFrequencyData(fft);
-    const hz = audioCtx.sampleRate / analyser.fftSize;
-    const a = Math.max(1, Math.floor(80 / hz));
-    const b = Math.min(fft.length - 1, Math.ceil(4000 / hz));
-    let p = 0;
-    for (let k = a; k <= b; k++) p += 10 ** (fft[k] / 10);
-    return 10 * Math.log10(p / (b - a + 1) + 1e-20);
+  const level = () => {
+    const l = loudness.get(extracts[index].src);
+    if (!l || (slide && slide.phase === 'out')) return 0;
+    return l.frames[Math.floor(clock * FPS)] || 0;
   };
 
   const step = () => {
-    const x = clamp((levelDb() + 68) / 25, 0, 1.3) ** 2;
+    const x = level();
     env = x > env ? x : 0.7 * env + 0.3 * x;
-    const A = 113 * env;
+    const A = AMP * (REST + env);
     const E = smoothNoise(10), S = smoothNoise(1.5), Z = smoothNoise(5);
     const e = new Float32Array(N);
     let ss = 0;
@@ -944,7 +976,7 @@ if (contactOverlay && contactOpeners.length) {
       // Odd and even points move as two mirrored strands, swapping each step.
       const sgn = (i + parity) & 1 ? -1 : 1;
       ys[i] = clamp(sgn * (A * e[i] / rms + 0.8 * Math.abs(gauss())), -240, 240);
-      zs[i] = staticDepth[i] + A * 1.6 * Z[i];
+      zs[i] = A * 1.6 * Z[i];
       xs[i] = baseX[i] + A * 0.06 * gauss();
       bright[i] = clamp(Math.exp(-Math.max(0, zs[i]) / 110), 0.12, 1);
     }
@@ -955,17 +987,16 @@ if (contactOverlay && contactOpeners.length) {
   let sprite, spriteR, coreR;
   const makeSprite = (dpr, k) => {
     coreR = Math.max(1.1 * dpr, 2.1 * k);
-    spriteR = Math.ceil(coreR * 9);
+    spriteR = Math.ceil(coreR * 5);
     sprite = document.createElement('canvas');
     sprite.width = sprite.height = spriteR * 2;
     const g = sprite.getContext('2d');
     const c = coreR / spriteR;
     const grad = g.createRadialGradient(spriteR, spriteR, 0, spriteR, spriteR, spriteR);
     grad.addColorStop(0, 'rgb(244 244 242 / 1)');
-    grad.addColorStop(c * 0.8, 'rgb(244 244 242 / 1)');
-    grad.addColorStop(c * 1.15, 'rgb(244 244 242 / 0.42)');
-    grad.addColorStop(c * 2.5, 'rgb(244 244 242 / 0.16)');
-    grad.addColorStop(0.6, 'rgb(244 244 242 / 0.045)');
+    grad.addColorStop(c * 0.85, 'rgb(244 244 242 / 1)');
+    grad.addColorStop(c * 1.15, 'rgb(244 244 242 / 0.28)');
+    grad.addColorStop(c * 2.2, 'rgb(244 244 242 / 0.07)');
     grad.addColorStop(1, 'rgb(244 244 242 / 0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, spriteR * 2, spriteR * 2);
@@ -986,6 +1017,7 @@ if (contactOverlay && contactOpeners.length) {
   };
 
   const draw = () => {
+    if (!sprite) return; // before the first resize
     const W = canvas.width, H = canvas.height;
     ctx2d.globalCompositeOperation = 'source-over';
     ctx2d.globalAlpha = 1;
@@ -1002,8 +1034,16 @@ if (contactOverlay && contactOpeners.length) {
     }
   };
 
-  let raf = 0, last = 0;
+  let raf = 0, last = 0, prev = 0;
   const loop = (t) => {
+    // The clock: the audio itself while it is heard, real time otherwise. A
+    // long gap (a background tab) counts as one frame.
+    const dt = prev ? Math.min(t - prev, 100) / 1000 : 0;
+    prev = t;
+    if (soundOn && !audio.paused) clock = audio.currentTime;
+    else if (!slide || slide.phase === 'in') clock += dt;
+    const l = loudness.get(extracts[index].src);
+    if (!soundOn && !slide && l && clock >= l.duration) advance();
     // The points move at 25 fps; a slide is drawn on every frame.
     let dirty = false;
     if (t - last >= 1000 / FPS - 1) {
@@ -1013,11 +1053,17 @@ if (contactOverlay && contactOpeners.length) {
     }
     if (slide) { updateSlide(t); dirty = true; }
     if (dirty) draw();
-    // Keep going while sound plays or the line slides, then until the strands have closed.
-    raf = slide || !audio.paused || env > 0.002 ? requestAnimationFrame(loop) : 0;
+    raf = visible ? requestAnimationFrame(loop) : 0;
   };
-  function start() { if (!raf) raf = requestAnimationFrame(loop); }
+  const start = () => { if (!raf) { prev = 0; raf = requestAnimationFrame(loop); } };
 
   step();
   new ResizeObserver(resize).observe(canvas);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+    }).observe(canvas);
+  }
+  start();
 })();

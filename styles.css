@@ -2121,8 +2121,8 @@ body.is-locked { overflow: hidden; }
 /* ---- Audio extracts (test page: /audio-spectre-test/) ---- */
 
 /* With JS off: each extract is a title over the browser's own audio controls.
-   script.js swaps the list for one player (.is-ready): a play button, a next
-   button and the spectrum of light points drawn on a canvas. */
+   script.js swaps the list for one player (.is-ready): a sound on/off button,
+   a next button and the spectrum of light points drawn on a canvas. */
 .spectrum-heading {
   margin: var(--space-xl) 0 var(--space-m);
   font-size: clamp(1.6rem, 4vw, 3.25rem);
@@ -2165,7 +2165,7 @@ body.is-locked { overflow: hidden; }
   align-items: center;
 }
 
-.extract-play,
+.extract-sound,
 .extract-next {
   display: grid;
   place-items: center;
@@ -2181,27 +2181,27 @@ body.is-locked { overflow: hidden; }
     color 0.2s var(--ease-fade);
 }
 
-.extract-play { background: var(--fg); color: var(--bg); }
+.extract-sound { background: var(--fg); color: var(--bg); }
 .extract-next { background: var(--surface); color: var(--fg); }
 
 /* Hover (on devices that have it) and press: the next button turns into the
    play button's colours, white with a dark glyph, and glows. */
 @media (hover: hover) {
-  .extract-play:hover { filter: var(--glow-filter); }
+  .extract-sound:hover { filter: var(--glow-filter); }
   .extract-next:hover { background: var(--fg); color: var(--bg); filter: var(--glow-filter); }
 }
 
-.extract-play:active { filter: var(--glow-filter); }
+.extract-sound:active { filter: var(--glow-filter); }
 .extract-next:active { background: var(--fg); color: var(--bg); filter: var(--glow-filter); }
 
-.extract-play svg,
+.extract-sound svg,
 .extract-next svg { width: 38%; height: 38%; fill: currentColor; }
+.extract-sound svg { width: 44%; height: 44%; }
 
-/* Play and pause share one cell and swap by scale and blur (after
+/* Sound off and on share one cell and swap by scale and blur (after
    transitions.dev's "icon swap"): the outgoing glyph shrinks, blurs and fades
-   as the incoming one grows out of the same blur. The play triangle sits a
-   touch right of centre, so it looks centred. */
-.extract-play svg {
+   as the incoming one grows out of the same blur. */
+.extract-sound svg {
   grid-area: 1 / 1;
   transition:
     opacity 0.2s var(--ease-fade),
@@ -2209,16 +2209,14 @@ body.is-locked { overflow: hidden; }
     filter 0.2s var(--ease-fade);
 }
 
-.extract-play .icon-play { transform: translateX(8%); }
-
-.extract-play .icon-pause,
-.extract-play.is-playing .icon-play {
+.extract-sound .icon-on,
+.extract-sound.is-on .icon-off {
   opacity: 0;
   transform: scale(0.25);
   filter: blur(4px);
 }
 
-.extract-play.is-playing .icon-pause {
+.extract-sound.is-on .icon-on {
   opacity: 1;
   transform: none;
   filter: none;
@@ -2227,7 +2225,7 @@ body.is-locked { overflow: hidden; }
 .extract-spectrum {
   display: block;
   width: 100%;
-  aspect-ratio: 1080 / 400;
+  aspect-ratio: 1080 / 470;
 }
 
 .extract-now {
@@ -2250,13 +2248,19 @@ body.is-locked { overflow: hidden; }
     drift-in 0.7s var(--ease-drift) both;
 }
 
-/* Phones: same row as desktop, with smaller buttons and gaps so the spectrum
-   keeps most of the width. */
+/* Phones: the spectrum runs from one edge of the screen to the other (out
+   through the page gutter), with smaller buttons under it. */
 @media (max-width: 46rem) {
-  .extract-ui { gap: var(--space-s); }
+  .extract-ui { grid-template-columns: 1fr; gap: var(--space-s); }
+  .extract-spectrum {
+    grid-row: 1;
+    width: calc(100% + var(--gutter) * 2);
+    margin-inline: calc(var(--gutter) * -1);
+    aspect-ratio: 1080 / 520;
+  }
   .extract-controls { gap: 0.5rem; }
-  .extract-play,
-  .extract-next { width: 3.25rem; }
+  .extract-sound,
+  .extract-next { width: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

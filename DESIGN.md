@@ -511,25 +511,33 @@ timer and the bars scroll the row to their quote.
 
 Short episode extracts, on a test page only (`noindex`, not linked). With JS off,
 each extract is a row-size title over the browser's native `<audio>` controls.
-`script.js` swaps the list for one player: a `--fg` play circle with a `--bg`
-glyph, a `--surface` next circle with a `--fg` glyph, both `clamp(4rem, 9vw,
+`script.js` swaps the list for one player: a `--fg` sound on/off circle with a `--bg`
+speaker glyph (crossed when off), a `--surface` next circle with a `--fg` glyph, both `clamp(4rem, 9vw,
 6.5rem)`. On hover and press both glow (`--glow-filter`) and the next button
-turns `--fg` with a `--bg` glyph. Play and pause swap by scale and blur: the
+turns `--fg` with a `--bg` glyph. The two speaker glyphs swap by scale and blur: the
 outgoing glyph shrinks to 0.25, blurs 4px and fades over 0.2s as the other grows
-back (transform 0.3s, `cubic-bezier(0.2, 0, 0, 1)`). Then the spectrum, a canvas at `1080 / 400`, no
-rule between. Below 46rem the layout stays one row (buttons left, spectrum right); the buttons drop to 3.25rem, 0.5rem apart, with `--space-s` before the spectrum. The current extract's full title (number in gray, then the episode title) is under it at the label size.
+back (transform 0.3s, `cubic-bezier(0.2, 0, 0, 1)`). Then the spectrum, a canvas at `1080 / 470`, no
+rule between. Below 46rem the layout stacks: the spectrum first, full bleed from one screen edge to the other (`1080 / 520`), then the buttons at 2.75rem, 0.5rem apart. The current extract's full title (number in gray, then the episode title) is under it at the label size.
 
-**Next:** the line slides 140 frame px left and fades (0.3s, ease-in), the sound
+**Always running, sound off by default.** The spectrum never stops: it plays through the
+extracts in a loop, silently, and the sound button only decides whether you hear them.
+Each file is decoded once on load with an `OfflineAudioContext` (no gesture needed) into
+the loudness of its 80 to 4000 Hz band every 40ms, so the line follows the voice with the
+sound on or off. While muted, a clock stands in for the audio; turning the sound on starts
+the audio at that clock. A resting amplitude (7% of full) keeps the points moving between
+sentences and before the loudness is ready. The canvas stops drawing while off screen.
+
+**Next** (by hand, or at the end of an extract): the line slides 140 frame px left and fades (0.3s, ease-in), the sound
 fades out with it and the title fades out like a carousel caption. Then the next
 extract's line glides in from 140px right on `--ease-drift` while fading in on
-`--ease-fade` (0.7s), the sound comes back over 0.15s and the title enters with
+`--ease-fade` (0.7s), the sound comes back over 0.15s if it is on and the title enters with
 the site's fade and drift. The edge fade follows where each point is drawn, so the
 line also dims as it slides off. A press mid-slide skips on from where the line is.
 Under reduced motion it swaps at once.
 
-The spectrum: 100 `--fg` points with a glow a little stronger than the reference (halo 9x the core radius), on a line that splits into two
-mirrored strands as the voice gets louder and fades out over the canvas's first and last 20% (squared smoothstep), redrawn at 25 fps and only while sound
-plays or the points settle. Plain 2D canvas, no library (the reference used
+The spectrum: 100 `--fg` points with a short glow (halo 5x the core radius), on a line that splits into two
+mirrored strands as the voice gets louder and fades out over the canvas's first and last 20% (squared smoothstep), the same on both sides,
+redrawn at 25 fps. No fixed depth along the line (an earlier version had the strands cross near 18% of the width, which made the left end look different from the right). Plain 2D canvas, no library (the reference used
 Three.js and a bloom pass). Audio is AAC `.m4a`, ~160 kbps, under
 `assets/audio-extracts/`.
 
