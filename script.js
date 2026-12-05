@@ -754,7 +754,7 @@ if (contactOverlay && contactOpeners.length) {
   const N = 100;
   const REF_W = 1080; // every distance below is in pixels of a 1080-wide frame
   const FPS = 25;
-  const AMP = 85; // strand height at full loudness, frame px (outliers reach ~3x)
+  const AMP = 120; // strand height at full loudness, frame px (outliers reach ~2x)
   const CEIL = 235; // points ease into this height rather than stopping at it
   const REST = 0.07; // resting envelope, so the line is never still
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
