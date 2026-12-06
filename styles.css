@@ -2225,7 +2225,7 @@ body.is-locked { overflow: hidden; }
 .extract-spectrum {
   display: block;
   width: 100%;
-  aspect-ratio: 1080 / 470;
+  aspect-ratio: 1080 / 600;
 }
 
 .extract-now {
@@ -2256,7 +2256,7 @@ body.is-locked { overflow: hidden; }
     grid-row: 1;
     width: calc(100% + var(--gutter) * 2);
     margin-inline: calc(var(--gutter) * -1);
-    aspect-ratio: 1080 / 520;
+    aspect-ratio: 1080 / 600;
   }
   .extract-controls { gap: 0.5rem; }
   .extract-sound,

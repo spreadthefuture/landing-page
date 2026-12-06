@@ -754,7 +754,7 @@ if (contactOverlay && contactOpeners.length) {
   const N = 100;
   const REF_W = 1080; // every distance below is in pixels of a 1080-wide frame
   const FPS = 25;
-  const AMP = 132; // strand height at full loudness, frame px
+  const AMP = 113; // strand height at full loudness, frame px (the original amplitude)
   const REST = 0.07; // resting envelope, so the line is never still
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -1011,7 +1011,10 @@ if (contactOverlay && contactOpeners.length) {
     k = canvas.width / REF_W;
     const visH = REF_W * h / w;
     dist = (visH / 2) / Math.tan((5 * Math.PI) / 180); // a 10 degree lens
-    yFit = Math.min(1, (visH / 2 - 20) / 240); // a short canvas keeps every point in
+    // Heights are drawn at 75% of frame px whatever the canvas height (what the
+    // original 1080 / 400 canvas gave), so a taller canvas adds space around the
+    // line rather than making it swing higher. Points stay within 180 of 300.
+    yFit = 0.75;
     makeSprite(dpr, k);
     draw();
   };

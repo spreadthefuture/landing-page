@@ -516,8 +516,8 @@ speaker glyph (crossed when off), a `--surface` next circle with a `--fg` glyph,
 6.5rem)`. On hover and press both glow (`--glow-filter`) and the next button
 turns `--fg` with a `--bg` glyph. The two speaker glyphs swap by scale and blur: the
 outgoing glyph shrinks to 0.25, blurs 4px and fades over 0.2s as the other grows
-back (transform 0.3s, `cubic-bezier(0.2, 0, 0, 1)`). Then the spectrum, a canvas at `1080 / 470`, no
-rule between. Below 46rem the layout stacks: the spectrum first, full bleed from one screen edge to the other (`1080 / 520`), then the buttons at 2.75rem, 0.5rem apart. The current extract's full title (number in gray, then the episode title) is under it at the label size.
+back (transform 0.3s, `cubic-bezier(0.2, 0, 0, 1)`). Then the spectrum, a canvas at `1080 / 600`, no
+rule between. Below 46rem the layout stacks: the spectrum first, full bleed from one screen edge to the other (`1080 / 600`), then the buttons at 2.75rem, 0.5rem apart. The current extract's full title (number in gray, then the episode title) is under it at the label size.
 
 **Always running, sound off by default.** The spectrum never stops: it plays through the
 extracts in a loop, silently, and the sound button only decides whether you hear them.
@@ -537,7 +537,7 @@ Under reduced motion it swaps at once.
 
 The spectrum: 100 `--fg` points with a short glow (halo 5x the core radius), on a line that splits into two
 mirrored strands as the voice gets louder and fades out over the canvas's first and last 20% (squared smoothstep), the same on both sides,
-redrawn at 25 fps. No fixed depth along the line (an earlier version had the strands cross near 18% of the width, which made the left end look different from the right). Plain 2D canvas, no library (the reference used
+redrawn at 25 fps. Amplitude is the original one (113 frame px at full loudness, heights drawn at 75%, so points stay within 180 of the canvas's 300 half-height): the taller canvas is space around the line, not a bigger swing. No fixed depth along the line (an earlier version had the strands cross near 18% of the width, which made the left end look different from the right). Plain 2D canvas, no library (the reference used
 Three.js and a bloom pass). Audio is AAC `.m4a`, ~160 kbps, under
 `assets/audio-extracts/`.
 
