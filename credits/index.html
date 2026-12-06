@@ -20,6 +20,10 @@
 <link rel="canonical" href="https://spreadthefuture.com/credits/">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
 <link rel="apple-touch-icon" href="/assets/logos/apple-touch-icon.png">
+<!-- ABC Areal lives on another origin and is only discovered once styles.css is
+     parsed. Preloading starts the download alongside the CSS so the text is
+     usually drawn in Areal from the start instead of swapping from Arial. -->
+<link rel="preload" href="https://stf-areal-font.netlify.app/ABCArealVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <script>
 document.documentElement.classList.add('js');
