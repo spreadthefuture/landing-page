@@ -901,10 +901,11 @@ if (contactOverlay && contactOpeners.length) {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   };
   const smoothstep = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  // Points fade in over the canvas's first and last 10%, on a squared
+  // Points fade in over the canvas's first and last 10% (4% on desktop, so the
+  // line starts close to the buttons), on a squared
   // smoothstep that keeps the tips dim for longer. The same on both sides; it
   // follows where a point is drawn, so the line also fades as it slides off.
-  const edgeFade = (u) => smoothstep(Math.min(u, 1 - u), 0, 0.1) ** 2;
+  const edgeFade = (u) => smoothstep(Math.min(u, 1 - u), 0, phone.matches ? 0.1 : 0.04) ** 2;
 
   // CSS-style cubic Bézier easing, for the slide on Next.
   const bezier = (x1, y1, x2, y2) => (t) => {
@@ -1003,7 +1004,6 @@ if (contactOverlay && contactOpeners.length) {
   };
 
   let k = 1, dist = 1, yFit = 1;
-  const phone = window.matchMedia('(max-width: 46rem)'); // the CSS breakpoint
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;

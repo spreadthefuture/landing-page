@@ -2156,7 +2156,7 @@ body.is-locked { overflow: hidden; }
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: var(--space-m);
+  gap: var(--space-s);
 }
 
 .extract-controls {
