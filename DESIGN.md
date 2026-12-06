@@ -512,8 +512,8 @@ timer and the bars scroll the row to their quote.
 Short episode extracts, on a test page only (`noindex`, not linked). With JS off,
 each extract is a row-size title over the browser's native `<audio>` controls.
 `script.js` swaps the list for one player: a `--fg` sound on/off circle with a `--bg`
-speaker glyph (crossed when off), a `--surface` next circle with a `--fg` glyph, both `clamp(4rem, 9vw,
-6.5rem)`. On hover and press both glow (`--glow-filter`) and the next button
+speaker glyph (crossed when off), a `--surface` next circle with a `--fg` glyph, both `clamp(3.5rem, 5vw,
+4.5rem)` (the pair is about 20% of the visible line on desktop). On hover and press both glow (`--glow-filter`) and the next button
 turns `--fg` with a `--bg` glyph. The two speaker glyphs swap by scale and blur: the
 outgoing glyph shrinks to 0.25, blurs 4px and fades over 0.2s as the other grows
 back (transform 0.3s, `cubic-bezier(0.2, 0, 0, 1)`). Then the spectrum, a canvas at `1080 / 600`, no

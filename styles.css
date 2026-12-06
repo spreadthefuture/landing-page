@@ -2169,7 +2169,7 @@ body.is-locked { overflow: hidden; }
 .extract-next {
   display: grid;
   place-items: center;
-  width: clamp(4rem, 9vw, 6.5rem);
+  width: clamp(3.5rem, 5vw, 4.5rem);
   aspect-ratio: 1;
   padding: 0;
   border: 0;
