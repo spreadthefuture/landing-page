@@ -536,7 +536,7 @@ line also dims as it slides off. A press mid-slide skips on from where the line 
 Under reduced motion it swaps at once.
 
 The spectrum: 100 `--fg` points with a short glow (halo 5x the core radius), on a line that splits into two
-mirrored strands as the voice gets louder and fades out over the canvas's first and last 20% (squared smoothstep), the same on both sides,
+mirrored strands as the voice gets louder and fades out over the canvas's first and last 10% (squared smoothstep; 20% made the line look short), the same on both sides,
 redrawn at 25 fps. Amplitude is the original one (113 frame px at full loudness, heights drawn at 75% on phones and 67.5% on desktop, so points stay within 180 or 162 of the canvas's 300 half-height): the taller canvas is space around the line, not a bigger swing. No fixed depth along the line (an earlier version had the strands cross near 18% of the width, which made the left end look different from the right). Plain 2D canvas, no library (the reference used
 Three.js and a bloom pass). Audio is AAC `.m4a`, ~160 kbps, under
 `assets/audio-extracts/`.
