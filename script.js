@@ -1003,6 +1003,7 @@ if (contactOverlay && contactOpeners.length) {
   };
 
   let k = 1, dist = 1, yFit = 1;
+  const phone = window.matchMedia('(max-width: 46rem)'); // the CSS breakpoint
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
@@ -1013,8 +1014,9 @@ if (contactOverlay && contactOpeners.length) {
     dist = (visH / 2) / Math.tan((5 * Math.PI) / 180); // a 10 degree lens
     // Heights are drawn at 75% of frame px whatever the canvas height (what the
     // original 1080 / 400 canvas gave), so a taller canvas adds space around the
-    // line rather than making it swing higher. Points stay within 180 of 300.
-    yFit = 0.75;
+    // line rather than making it swing higher; on desktop 10% less again (67.5%).
+    // Points stay within 180 (phones) or 162 (desktop) of 300.
+    yFit = phone.matches ? 0.75 : 0.675;
     makeSprite(dpr, k);
     draw();
   };
