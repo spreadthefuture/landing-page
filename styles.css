@@ -1530,6 +1530,9 @@ a { color: inherit; text-decoration: none; }
 .episode-page-links li:nth-child(1) { animation-delay: 0.45s; }
 .episode-page-links li:nth-child(2) { animation-delay: 0.55s; }
 .episode-page-links li:nth-child(3) { animation-delay: 0.65s; }
+/* The fourth (YouTube, when an episode has it): without its own delay it fell
+   back to the base 0.15s and came in before the other three. */
+.episode-page-links li:nth-child(4) { animation-delay: 0.75s; }
 .episode-page .episode-description,
 .episode-page .episode-meta,
 .episode-page-back { animation-delay: 0.8s; }

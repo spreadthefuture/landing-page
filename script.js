@@ -577,12 +577,29 @@ if (contactOverlay && contactOpeners.length) {
   const contactForm = contactOverlay.querySelector('.contact-form');
   let lastOpener = contactOpeners[0];
 
+  // Drops #contact or #sent from the address. history.replaceState alone
+  // changes the URL but not :target: Firefox and Safari pick the target while
+  // the page loads, so the overlay stayed matched by :target and the cross
+  // took the class off to no effect. A replace to a bare # is a real fragment
+  // navigation, which clears :target in every browser without adding a history
+  // entry; the empty # is then trimmed, and the scroll it resets is restored.
+  const dropHash = () => {
+    const { scrollX, scrollY } = window;
+    window.location.replace('#');
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    window.scrollTo(scrollX, scrollY);
+  };
+  const targeted = () =>
+    contactOverlay.matches(':target') || !!contactOverlay.querySelector('.contact-sent:target');
+
   const setContact = (open) => {
     contactOverlay.classList.toggle('is-open', open);
     document.body.classList.toggle('is-locked', open);
     // A panel closed on the confirmation goes back to an empty form, so the
     // next message is written on a clean one.
     if (!open) {
+      // Whatever opened it, :target must not hold it open once it is closed.
+      if (targeted()) dropHash();
       contactOverlay.classList.remove('is-sent');
       contactForm?.reset();
     }
@@ -610,7 +627,7 @@ if (contactOverlay && contactOpeners.length) {
   }
 
   if (window.location.hash === '#contact') {
-    history.replaceState(null, '', window.location.pathname + window.location.search);
+    dropHash();
     setContact(true);
   }
 
@@ -618,7 +635,7 @@ if (contactOverlay && contactOpeners.length) {
   // send failed and the form went the ordinary way. Same treatment: the hash is
   // turned into the class state and dropped, so the confirmation shows here.
   if (window.location.hash === '#sent') {
-    history.replaceState(null, '', window.location.pathname + window.location.search);
+    dropHash();
     contactOverlay.classList.add('is-sent');
     setContact(true);
   }
@@ -631,7 +648,8 @@ if (contactOverlay && contactOpeners.length) {
   }
 
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !contactOverlay.classList.contains('is-open')) return;
+    if (event.key !== 'Escape') return;
+    if (!contactOverlay.classList.contains('is-open') && !targeted()) return;
     event.preventDefault();
     setContact(false);
   });
