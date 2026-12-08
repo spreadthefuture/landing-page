@@ -463,10 +463,8 @@ Europe Jacques Delors, the Albanian ministry, IHP, WWF EPO and The Good Lobby.
 **Entrance:** the logos wait hidden (`.is-waiting` on the list, set by `script.js`) and
 come in the first time 30% of the row is in view (`.is-entering`), one after another in
 reading order, 120ms apart (`--i` per `<li>`, set up to six logos; add a line for a
-seventh). Each plays `fade-in` and `drift-in` over 1.2s plus `focus-in`, a 0.5rem blur
-clearing on `--ease-drift`, so it seems to come into focus. This blur is the one
-addition to the site's single entrance gesture. The animation is on the `<li>`, so its
-filter never overrides the hover glow on the `<img>`. A row scrolled past too fast
+seventh). Each plays the site's entrance, `fade-in` and `drift-in` over 1.2s, on the
+`<li>`. A row scrolled past too fast
 comes in anyway. Under reduced motion or with JS off, nothing waits.
 
 ### Audience
