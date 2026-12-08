@@ -455,8 +455,11 @@ cap `21.6rem`) and the logos break into three on the first row and the rest on t
 full-width `::before` flex item ordered after the third logo. Each `<img>` carries a
 `logo-<name>` class, and a list in `styles.css` gives each one a `--size` multiplier
 (1 = 100%, 0.8 = 80%) applied to both the height and the width cap, tuned by eye. The
-Albanian ministry's crest, with small type, is at 1.4 so it reads at the same weight as the
-wide wordmarks. To add a logo, add an `<li>` with a new class, plus a `--size` line if 1 does
+Albanian ministry's crest, with small type, is at 2 so it reads at the same weight as the
+wide wordmarks. Its page file is
+`ALB MEFA-W-640.webp`, the 1500px original shrunk to 640px wide (Lanczos, lossless): at
+about 280px on screen the browser's own 5x downscale blurred its hairlines once the
+entrance animation ended, so keep a fine line-art logo near 2x its displayed width. To add a logo, add an `<li>` with a new class, plus a `--size` line if 1 does
 not look right. Currently, in order,
 Europe Jacques Delors, the Albanian ministry, IHP, WWF EPO and The Good Lobby.
 
