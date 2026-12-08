@@ -466,7 +466,10 @@ reading order, 120ms apart (`--i` per `<li>`, set up to six logos; add a line fo
 seventh). Each plays `fade-in` and `drift-in` over 1.2s plus `focus-in`, a 0.5rem blur
 clearing on `--ease-drift`, so it seems to come into focus. This blur is the one
 addition to the site's single entrance gesture. The animation is on the `<li>`, so its
-filter never overrides the hover glow on the `<img>`. A row scrolled past too fast
+filter never overrides the hover glow on the `<img>`. When a logo's animation ends,
+`script.js` marks it `.is-settled` and the animation is dropped: a held finished
+animation keeps the logo on a GPU layer where the browser downscales it with a cheaper
+filter, and the Albanian crest's hairlines stayed soft. A row scrolled past too fast
 comes in anyway. Under reduced motion or with JS off, nothing waits.
 
 ### Audience
