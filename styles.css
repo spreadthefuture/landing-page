@@ -759,13 +759,6 @@ a { color: inherit; text-decoration: none; }
 .institutions-logos li:nth-child(5) { --i: 4; }
 .institutions-logos li:nth-child(6) { --i: 5; }
 
-/* Once a logo has landed, script.js marks it .is-settled and the animation is
-   dropped. A finished animation that is still held (fill-mode both) keeps the
-   logo on its own GPU layer, where the browser shrinks the image with a cheaper
-   filter: the Albanian crest, 1500px of hairlines drawn at about 280px, then
-   stays soft. Without the animation it is painted normally, sharp. */
-.institutions-logos.is-entering li.is-settled { animation: none; }
-
 /* Desktop: 1.2x the base size, and three on the first row, the rest on the
    second. The container's ::before is a full-width flex item ordered after the
    third logo, so the break needs no extra markup. */

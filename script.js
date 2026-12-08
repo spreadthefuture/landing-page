@@ -533,12 +533,6 @@ if (logoRow && !calm.matches && 'IntersectionObserver' in window) {
     observer.disconnect();
     logoRow.classList.replace('is-waiting', 'is-entering');
   }, { threshold: 0.3 });
-  // Drop each logo's animation once it lands, so it is painted normally
-  // again (see .is-settled in styles.css).
-  logoRow.addEventListener('animationend', (event) => {
-    if (event.animationName !== 'focus-in') return;
-    event.target.closest('li')?.classList.add('is-settled');
-  });
   observer.observe(logoRow);
 }
 
