@@ -519,6 +519,23 @@ if (audience && !calm.matches && 'IntersectionObserver' in window) {
   observer.observe(audience);
 }
 
+// Institution logos on the homepage. They wait hidden and come in one after
+// another (styles.css) the first time the row comes into view. A row scrolled
+// past too fast to be seen comes in anyway, so it is never left hidden above
+// the reader. With JS off or reduced motion they are simply there.
+const logoRow = document.querySelector('.institutions-logos');
+
+if (logoRow && !calm.matches && 'IntersectionObserver' in window) {
+  logoRow.classList.add('is-waiting');
+  const observer = new IntersectionObserver((entries) => {
+    const entry = entries[0];
+    if (!entry.isIntersecting && entry.boundingClientRect.top > 0) return;
+    observer.disconnect();
+    logoRow.classList.replace('is-waiting', 'is-entering');
+  }, { threshold: 0.3 });
+  observer.observe(logoRow);
+}
+
 // About statement. Below the fold at load (styles.css runs it on its own
 // otherwise) it waits hidden and rises in as it scrolls into view. One scrolled
 // past too fast to be seen comes in anyway, so none is left hidden above the

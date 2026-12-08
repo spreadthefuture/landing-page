@@ -3,7 +3,7 @@
 > Documents the site as built, not as imagined. Update it in the same commit as any
 > design change, along with `PROJECT-CONTEXT.md`.
 >
-> Last updated: 2026-12-03
+> Last updated: 2026-12-08
 
 A dark podcast site built as a single typographic stack. No chrome: no cards, no
 shadows (one faint text glow on hover aside), no borders except hairline rules, no
@@ -459,6 +459,15 @@ Albanian ministry's crest, with small type, is at 1.4 so it reads at the same we
 wide wordmarks. To add a logo, add an `<li>` with a new class, plus a `--size` line if 1 does
 not look right. Currently, in order,
 Europe Jacques Delors, the Albanian ministry, IHP, WWF EPO and The Good Lobby.
+
+**Entrance:** the logos wait hidden (`.is-waiting` on the list, set by `script.js`) and
+come in the first time 30% of the row is in view (`.is-entering`), one after another in
+reading order, 120ms apart (`--i` per `<li>`, set up to six logos; add a line for a
+seventh). Each plays `fade-in` and `drift-in` over 1.2s plus `focus-in`, a 0.5rem blur
+clearing on `--ease-drift`, so it seems to come into focus. This blur is the one
+addition to the site's single entrance gesture. The animation is on the `<li>`, so its
+filter never overrides the hover glow on the `<img>`. A row scrolled past too fast
+comes in anyway. Under reduced motion or with JS off, nothing waits.
 
 ### Audience
 A `<section class="audience">` between the institutions and the about statement, spaced like
