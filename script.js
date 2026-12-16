@@ -754,8 +754,12 @@ if (contactOverlay && contactOpeners.length) {
 //
 // The line is 100 points that split into two mirrored strands as the voice
 // gets louder. Every 40ms (25 fps) the loudness drives an envelope (instant
-// attack, slow release), and each point gets a new height from smoothed noise
-// scaled by it. Drawn on a plain 2D canvas: one pre-rendered glow sprite per
+// attack, quick release), and each point gets a new height from smoothed noise
+// scaled by it. To stay on the voice the line reads the loudness 40ms ahead:
+// each new height is held for a 40ms step and the screen shows it a frame or
+// two later, so reading the moment itself left the line trailing the words.
+// With the sound on, the clock is the audio's own, less the device's output
+// delay where the browser reports it (Bluetooth headphones can add 0.2s). Drawn on a plain 2D canvas: one pre-rendered glow sprite per
 // point, added with 'lighter'. It pauses while the canvas is off screen.
 (() => {
   const player = document.querySelector('.extract-player');
@@ -804,6 +808,8 @@ if (contactOverlay && contactOpeners.length) {
   const FPS = 25;
   const AMP = 113; // strand height at full loudness, frame px (the original amplitude)
   const REST = 0.07; // resting envelope, so the line is never still
+  const LEAD = 0.04; // seconds the line reads ahead of the clock (one step)
+  const RELEASE = 0.5; // share of the envelope kept per step as the voice drops
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   // ---- Loudness, decoded once per file ----
@@ -1005,12 +1011,12 @@ if (contactOverlay && contactOpeners.length) {
   const level = () => {
     const l = loudness.get(extracts[index].src);
     if (!l || (slide && slide.phase === 'out')) return 0;
-    return l.frames[Math.floor(clock * FPS)] || 0;
+    return l.frames[Math.floor((clock + LEAD) * FPS)] || 0;
   };
 
   const step = () => {
     const x = level();
-    env = x > env ? x : 0.7 * env + 0.3 * x;
+    env = x > env ? x : RELEASE * env + (1 - RELEASE) * x;
     const A = AMP * (REST + env);
     const E = smoothNoise(10), S = smoothNoise(1.5), Z = smoothNoise(5);
     const e = new Float32Array(N);
@@ -1093,7 +1099,10 @@ if (contactOverlay && contactOpeners.length) {
     // long gap (a background tab) counts as one frame.
     const dt = prev ? Math.min(t - prev, 100) / 1000 : 0;
     prev = t;
-    if (soundOn && !audio.paused) clock = audio.currentTime;
+    if (soundOn && !audio.paused) {
+      const late = audioCtx && audioCtx.outputLatency > 0 ? Math.min(audioCtx.outputLatency, 0.5) : 0;
+      clock = Math.max(0, audio.currentTime - late);
+    }
     else if (!slide || slide.phase === 'in') clock += dt;
     const l = loudness.get(extracts[index].src);
     if (!soundOn && !slide && l && clock >= l.duration) advance();

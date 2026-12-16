@@ -541,6 +541,15 @@ sound on or off. While muted, a clock stands in for the audio; turning the sound
 the audio at that clock. A resting amplitude (7% of full) keeps the points moving between
 sentences and before the loudness is ready. The canvas stops drawing while off screen.
 
+**In time with the voice.** The loudness drives an envelope that rises at once and keeps
+half of itself per 40ms step as the voice drops (it kept 70%, which left the line moving
+for about a quarter second after each word). The line reads the loudness 40ms ahead of
+the clock, one step: each height is held for a step and the screen shows it a frame or
+two later, so reading the moment itself left the line trailing the words. With the sound
+on, the clock is the audio's own time less the output delay the browser reports
+(`outputLatency`, capped at 0.5s; Bluetooth headphones can add 0.2s; where a
+browser reports none, the audio time is used as is).
+
 **Next** (by hand, or at the end of an extract): the line slides 140 frame px left and fades (0.3s, ease-in), the sound
 fades out with it and the title fades out like a carousel caption. Then the next
 extract's line glides in from 140px right on `--ease-drift` while fading in on
