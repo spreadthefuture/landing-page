@@ -526,6 +526,19 @@ if (audience && !calm.matches && 'IntersectionObserver' in window) {
 const logoRow = document.querySelector('.institutions-logos');
 
 if (logoRow && !calm.matches && 'IntersectionObserver' in window) {
+  // Each logo gets a blurred copy laid over it (.logo-ghost in styles.css),
+  // which fades out as the logo fades in, so the logo comes into focus. The
+  // copies are decorative and go once they have faded.
+  for (const img of logoRow.querySelectorAll('li > a > img')) {
+    const ghost = img.cloneNode();
+    ghost.className = 'logo-ghost';
+    ghost.alt = '';
+    ghost.setAttribute('aria-hidden', 'true');
+    img.parentElement.after(ghost);
+  }
+  logoRow.addEventListener('animationend', (event) => {
+    if (event.target.classList.contains('logo-ghost')) event.target.remove();
+  });
   logoRow.classList.add('is-waiting');
   const observer = new IntersectionObserver((entries) => {
     const entry = entries[0];

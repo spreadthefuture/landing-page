@@ -735,7 +735,11 @@ a { color: inherit; text-decoration: none; }
 
 /* script.js sets .is-waiting (never under reduced motion), so without it the
    logos are simply there. On arrival they come in one after another in reading
-   order, 120ms apart, each with the site's fade and drift. */
+   order, 120ms apart, each with the site's fade and drift, and come into focus:
+   script.js lays a blurred copy of each logo (.logo-ghost) over it, and 0.3s in
+   the copy fades out as the sharp logo fades in. The blur sits on the copy,
+   never on the logo, and the copy is removed once it has faded: a blur animated
+   on the logo itself left the Albanian crest soft on iPhone after it ended. */
 
 .institutions-logos.is-waiting li { opacity: 0; }
 
@@ -744,6 +748,28 @@ a { color: inherit; text-decoration: none; }
     fade-in 1.2s var(--ease-fade) both,
     drift-in 1.2s var(--ease-drift) both;
   animation-delay: calc(var(--i, 0) * 0.12s);
+}
+
+.institutions-logos li { position: relative; }
+
+.institutions-logos .logo-ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  filter: blur(0.5rem);
+  pointer-events: none;
+}
+
+.institutions-logos.is-entering li > a {
+  animation: fade-in 1.2s var(--ease-fade) both;
+  animation-delay: calc(var(--i, 0) * 0.12s + 0.3s);
+}
+
+.institutions-logos.is-entering .logo-ghost {
+  animation: fade-out 1.2s var(--ease-fade) both;
+  animation-delay: calc(var(--i, 0) * 0.12s + 0.3s);
 }
 
 .institutions-logos li:nth-child(2) { --i: 1; }
