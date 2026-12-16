@@ -465,9 +465,10 @@ come in the first time 30% of the row is in view (`.is-entering`), one after ano
 reading order, 120ms apart (`--i` per `<li>`, set up to six logos; add a line for a
 seventh). Each plays the site's entrance, `fade-in` and `drift-in` over 1.2s, on the
 `<li>`, and comes into focus: `script.js` lays a blurred copy of each logo
-(`.logo-ghost`, `blur(0.5rem)`, `aria-hidden`) over it, and 0.3s in the copy plays
-`fade-out` while the sharp `<a>` plays `fade-in`, both 1.2s on `--ease-fade`, so each
-logo lands at 1.5s plus its stagger. The copies are removed once faded. The blur is
+(`.logo-ghost`, `blur(0.5rem)`, `aria-hidden`) over it, and 0.2s in the copy plays
+`fade-out` while the sharp `<a>` plays `fade-in`, both 0.6s on `--ease-fade` (the
+rotating quotes' crossfade timing), so each logo is in focus at 0.8s plus its stagger,
+while its fade and drift run on to 1.2s. The copies are removed once faded. The blur is
 never on the logo itself: a blur animated on the `<li>` (December 2026) left the
 Albanian crest soft on iPhone once it ended, so keep any filter animation off the
 logos. A row scrolled past too fast
