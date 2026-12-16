@@ -749,8 +749,13 @@ if (contactOverlay && contactOpeners.length) {
 // gesture) into the loudness of its voice band, 80 to 4000 Hz, every 40ms, so
 // the line follows the voice whether the sound is on or off. While the sound is
 // off a clock stands in for the audio; turning it on starts the audio where
-// that clock is. A small resting amplitude keeps the points moving between
-// sentences and before the loudness is ready.
+// that clock is. P.rest, a resting amplitude, can keep the points moving
+// between sentences (0 in the reference: the line lies still in the pauses).
+//
+// The look follows the reference animation (spectre-autonome.html, Three.js and
+// a bloom pass): the line lies almost flat in the pauses and opens on the words,
+// so it reads as a voice at a glance. Its settings are in one object, P, which
+// the test page's preview controls change live (window.stfSpectrum).
 //
 // The line is 100 points that split into two mirrored strands as the voice
 // gets louder. Every 40ms (25 fps) the loudness drives an envelope (instant
@@ -807,9 +812,19 @@ if (contactOverlay && contactOpeners.length) {
   const REF_W = 1080; // every distance below is in pixels of a 1080-wide frame
   const FPS = 25;
   const AMP = 113; // strand height at full loudness, frame px (the original amplitude)
-  const REST = 0.07; // resting envelope, so the line is never still
-  const LEAD = 0.04; // seconds the line reads ahead of the clock (one step)
-  const RELEASE = 0.5; // share of the envelope kept per step as the voice drops
+  // The settings. Defaults match the reference animation, apart from the timing
+  // (lead and release), which keeps the line on the voice.
+  const P = window.stfSpectrum = Object.assign({
+    height: 1, // swing; 1 is the reference's (the site drew 0.675, 0.75 on phones)
+    sensitivity: 0, // dB added to the loudness (+6 opens the line on quieter words)
+    floor: -37.5, // band loudness, dB, at which the line starts to open
+    range: 25, // dB from there to full swing (the reference's -68 and 25 per analyser bin)
+    rest: 0, // envelope kept in silence (0.07 kept the line moving in the pauses)
+    release: 0.5, // share of the envelope kept per 40ms step as the voice drops
+    lead: 0.04, // seconds the line reads ahead of the clock (one step)
+    glow: 0.35, // wide soft halo, for the reference's bloom (0 = the short glow only)
+    depth: 1, // the reference's fixed depth: strands cross near 18%, the line recedes near 64%
+  }, window.stfSpectrum);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   // ---- Loudness, decoded once per file ----
@@ -849,8 +864,8 @@ if (contactOverlay && contactOpeners.length) {
       let ss = 0;
       for (let n = f * hop; n < end; n++) ss += pcm[n] * pcm[n];
       const db = 10 * Math.log10(ss / Math.max(1, end - f * hop) + 1e-12);
-      // About -48 dB is a pause, -16 dB a loud word.
-      frames[f] = clamp((db + 48) / 32, 0, 1.3) ** 2;
+      // About -48 dB is a pause, -12 dB a loud word. Kept in dB, mapped in level().
+      frames[f] = db;
     }
     loudness.set(src, { frames, duration: decoded.duration });
   };
@@ -955,6 +970,15 @@ if (contactOverlay && contactOpeners.length) {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   };
   const smoothstep = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  // The reference's fixed depth along the line, frame px away from the eye: the
+  // two strands cross near 18% of the width, and the line recedes a little near
+  // 64%, where it is dimmer. P.depth scales it (0 = flat).
+  const fixedDepth = baseX.map((x, i) => {
+    const u = x + REF_W / 2;
+    const h = Math.exp(-(((u - 200) / 80) ** 2));
+    const s = smoothstep(u, 130, 270);
+    return 200 * h * (i % 2 === 0 ? s : 1 - s) + 45 * Math.exp(-(((u - 690) / 70) ** 2));
+  });
   // Points fade in over the canvas's first and last 10% (4% on desktop, so the
   // line starts close to the buttons), on a squared
   // smoothstep that keeps the tips dim for longer. The same on both sides; it
@@ -1011,13 +1035,15 @@ if (contactOverlay && contactOpeners.length) {
   const level = () => {
     const l = loudness.get(extracts[index].src);
     if (!l || (slide && slide.phase === 'out')) return 0;
-    return l.frames[Math.floor((clock + LEAD) * FPS)] || 0;
+    const db = l.frames[Math.floor((clock + P.lead) * FPS)];
+    if (db === undefined) return 0;
+    return clamp((db - P.floor + P.sensitivity) / P.range, 0, 1.3) ** 2;
   };
 
   const step = () => {
     const x = level();
-    env = x > env ? x : RELEASE * env + (1 - RELEASE) * x;
-    const A = AMP * (REST + env);
+    env = x > env ? x : P.release * env + (1 - P.release) * x;
+    const A = AMP * P.height * (P.rest + env);
     const E = smoothNoise(10), S = smoothNoise(1.5), Z = smoothNoise(5);
     const e = new Float32Array(N);
     let ss = 0;
@@ -1031,7 +1057,7 @@ if (contactOverlay && contactOpeners.length) {
       // Odd and even points move as two mirrored strands, swapping each step.
       const sgn = (i + parity) & 1 ? -1 : 1;
       ys[i] = clamp(sgn * (A * e[i] / rms + 0.8 * Math.abs(gauss())), -240, 240);
-      zs[i] = A * 1.6 * Z[i];
+      zs[i] = P.depth * fixedDepth[i] + A * 1.6 * Z[i];
       xs[i] = baseX[i] + A * 0.06 * gauss();
       bright[i] = clamp(Math.exp(-Math.max(0, zs[i]) / 110), 0.12, 1);
     }
@@ -1039,10 +1065,13 @@ if (contactOverlay && contactOpeners.length) {
   };
 
   // One white point and its glow, drawn once per size and stamped N times.
-  let sprite, spriteR, coreR;
+  // P.glow adds a wide, soft halo in place of the reference's bloom pass: the
+  // halos of neighbouring points add up into a haze along the line.
+  let sprite, spriteR, coreR, spriteGlow = -1;
   const makeSprite = (dpr, k) => {
+    spriteGlow = P.glow;
     coreR = Math.max(1.1 * dpr, 2.1 * k);
-    spriteR = Math.ceil(coreR * 5);
+    spriteR = Math.ceil(coreR * (P.glow > 0 ? 18 : 5));
     sprite = document.createElement('canvas');
     sprite.width = sprite.height = spriteR * 2;
     const g = sprite.getContext('2d');
@@ -1052,31 +1081,40 @@ if (contactOverlay && contactOpeners.length) {
     grad.addColorStop(c * 0.85, 'rgb(244 244 242 / 1)');
     grad.addColorStop(c * 1.15, 'rgb(244 244 242 / 0.28)');
     grad.addColorStop(c * 2.2, 'rgb(244 244 242 / 0.07)');
+    grad.addColorStop(Math.min(1, c * 5), 'rgb(244 244 242 / 0)');
     grad.addColorStop(1, 'rgb(244 244 242 / 0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, spriteR * 2, spriteR * 2);
+    if (P.glow > 0) {
+      const halo = g.createRadialGradient(spriteR, spriteR, 0, spriteR, spriteR, spriteR);
+      for (let j = 0; j <= 8; j++) {
+        const d = j / 8; // of the sprite radius; sigma is a third of it
+        halo.addColorStop(d, `rgb(244 244 242 / ${0.25 * P.glow * Math.exp(-((d * 3) ** 2) / 2)})`);
+      }
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = halo;
+      g.fillRect(0, 0, spriteR * 2, spriteR * 2);
+    }
   };
 
-  let k = 1, dist = 1, yFit = 1;
+  let k = 1, dist = 1, dpr = 1;
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     k = canvas.width / REF_W;
     const visH = REF_W * h / w;
     dist = (visH / 2) / Math.tan((5 * Math.PI) / 180); // a 10 degree lens
-    // Heights are drawn at 75% of frame px whatever the canvas height (what the
-    // original 1080 / 400 canvas gave), so a taller canvas adds space around the
-    // line rather than making it swing higher; on desktop 10% less again (67.5%).
-    // Points stay within 180 (phones) or 162 (desktop) of 300.
-    yFit = phone.matches ? 0.75 : 0.675;
+    // Heights are in frame px whatever the canvas height (P.height scales them),
+    // so points stay within 240 of the 1080 / 600 canvas's 300 half-height.
     makeSprite(dpr, k);
     draw();
   };
 
   const draw = () => {
     if (!sprite) return; // before the first resize
+    if (spriteGlow !== P.glow) makeSprite(dpr, k);
     const W = canvas.width, H = canvas.height;
     ctx2d.globalCompositeOperation = 'source-over';
     ctx2d.globalAlpha = 1;
@@ -1089,7 +1127,7 @@ if (contactOverlay && contactOpeners.length) {
       const a = bright[i] * edgeFade(clamp(x / W, 0, 1)) * slideA;
       if (a <= 0.002) continue;
       ctx2d.globalAlpha = a;
-      ctx2d.drawImage(sprite, x - r, H / 2 - ys[i] * yFit * s * k - r, r * 2, r * 2);
+      ctx2d.drawImage(sprite, x - r, H / 2 - ys[i] * s * k - r, r * 2, r * 2);
     }
   };
 

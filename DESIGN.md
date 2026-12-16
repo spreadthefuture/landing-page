@@ -538,12 +538,19 @@ extracts in a loop, silently, and the sound button only decides whether you hear
 Each file is decoded once on load with an `OfflineAudioContext` (no gesture needed) into
 the loudness of its 80 to 4000 Hz band every 40ms, so the line follows the voice with the
 sound on or off. While muted, a clock stands in for the audio; turning the sound on starts
-the audio at that clock. A resting amplitude (7% of full) keeps the points moving between
-sentences and before the loudness is ready. The canvas stops drawing while off screen.
+the audio at that clock. The canvas stops drawing while off screen.
+
+**Reads as a voice.** The look follows the reference animation (`spectre-autonome.html`):
+the line lies almost flat in the pauses and opens on the words, so it reads as sound at a
+glance. Loudness opens the line from -37.5 dB in the voice band and reaches full swing 25 dB
+higher, squared (the reference's -68 dB and 25 dB per analyser bin; the band's power is
+about 30 dB above one bin's). No resting amplitude (it was 7% of full, which kept the line
+busy in the pauses). Every setting lives in one object, `P` in `script.js`; the preview's
+controls change it live and copy its values.
 
 **In time with the voice.** The loudness drives an envelope that rises at once and keeps
-half of itself per 40ms step as the voice drops (it kept 70%, which left the line moving
-for about a quarter second after each word). The line reads the loudness 40ms ahead of
+half of itself per 40ms step as the voice drops (`P.release`; it kept 70%, which left the
+line moving for about a quarter second after each word). The line reads the loudness 40ms ahead of
 the clock, one step: each height is held for a step and the screen shows it a frame or
 two later, so reading the moment itself left the line trailing the words. With the sound
 on, the clock is the audio's own time less the output delay the browser reports
@@ -558,9 +565,9 @@ the site's fade and drift. The edge fade follows where each point is drawn, so t
 line also dims as it slides off. A press mid-slide skips on from where the line is.
 Under reduced motion it swaps at once.
 
-The spectrum: 100 `--fg` points with a short glow (halo 5x the core radius), on a line that splits into two
+The spectrum: 100 `--fg` points with a short glow (halo 5x the core radius) and a wide soft halo for the reference's bloom (`P.glow` 0.35: a Gaussian out to 18x the core radius, peak 0.25 x glow, whose overlaps make a haze along the line), on a line that splits into two
 mirrored strands as the voice gets louder and fades out over the canvas's first and last 10% on phones and 4% on desktop, so it starts close to the buttons (squared smoothstep; 20% made the line look short), the same on both sides,
-redrawn at 25 fps. Amplitude is the original one (113 frame px at full loudness, heights drawn at 75% on phones and 67.5% on desktop, so points stay within 180 or 162 of the canvas's 300 half-height): the taller canvas is space around the line, not a bigger swing. No fixed depth along the line (an earlier version had the strands cross near 18% of the width, which made the left end look different from the right). Plain 2D canvas, no library (the reference used
+redrawn at 25 fps. Amplitude is the reference's (113 frame px at full loudness, `P.height` 1, the same on phones and desktop; it was drawn at 75% on phones and 67.5% on desktop), so points stay within 240 of the canvas's 300 half-height. The reference's fixed depth is back (`P.depth` 1): the strands cross near 18% of the width and the line recedes a little near 64%, so the left end differs from the right (it was taken out on Dec 5 for that reason; `P.depth` 0 removes it). Plain 2D canvas, no library (the reference used
 Three.js and a bloom pass). Audio is AAC `.m4a`, ~160 kbps, under
 `assets/audio-extracts/`.
 
