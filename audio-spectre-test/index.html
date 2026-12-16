@@ -24,6 +24,24 @@ try {
   sessionStorage.setItem('stf-visited', '1');
 } catch {}
 </script>
+  <!-- Settings panel for trying the spectrum live (this test page only). -->
+  <style>
+.pv{position:fixed;left:50%;bottom:max(.75rem,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;width:min(26rem,calc(100% - 1.5rem));max-height:calc(100vh - 1.5rem);overflow:auto;border-radius:1.25rem;background:rgb(24 24 24 / .94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f4f4f2;font:400 .875rem/1.35 system-ui,-apple-system,sans-serif}
+.pv-bar{display:flex;gap:.25rem;padding:.25rem}
+.pv button{appearance:none;border:0;border-radius:999px;padding:.6rem .9rem;min-height:44px;background:none;color:rgb(244 244 242 / .6);font:inherit;font-weight:500;cursor:pointer;transition:background .3s,color .3s}
+.pv .pv-more{margin-left:auto}
+.pv-title{align-self:center;padding:0 .9rem;font-weight:500}
+.pv button:focus-visible,.pv input:focus-visible{outline:2px solid #f4f4f2;outline-offset:2px}
+.pv-body{padding:.25rem 1rem 1rem}
+.pv-body[hidden]{display:none}
+.pv-row{display:grid;grid-template-columns:7rem minmax(0,1fr) 3.75rem;gap:.75rem;align-items:center;min-height:40px}
+.pv-row output{text-align:right;color:rgb(244 244 242 / .6);font-variant-numeric:tabular-nums}
+.pv input[type=range]{width:100%;accent-color:#f4f4f2}
+.pv-foot{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}
+.pv-foot button{border:1px solid rgb(244 244 242 / .25);color:#f4f4f2}
+.pv-note{color:rgb(244 244 242 / .5);font-size:.8125rem}
+.pv textarea{width:100%;margin-top:.5rem;background:#0a0a0a;color:#f4f4f2;border:1px solid rgb(244 244 242 / .25);border-radius:.5rem;font:.8125rem/1.4 ui-monospace,monospace;padding:.5rem;resize:none}
+</style>
 </head>
 <body class="page-spectrum">
   <header>
@@ -114,5 +132,70 @@ try {
     </div>
   </footer>
   <script src="/script.js" defer></script>
+<div class="pv" role="region" aria-label="Spectrum settings">
+  <div class="pv-bar">
+    <span class="pv-title">Spectrum</span>
+    <button type="button" class="pv-more" aria-expanded="false" aria-controls="pv-body">Settings</button>
+  </div>
+  <div class="pv-body" id="pv-body" hidden>
+    <div id="pv-rows"></div>
+    <div class="pv-foot"><button type="button" id="pv-copy">Copy values</button><button type="button" id="pv-reset">Reset</button><span class="pv-note" id="pv-note">Nothing here is saved.</span></div>
+    <textarea id="pv-out" rows="3" readonly aria-label="Current values"></textarea>
+  </div>
+</div>
+<script>
+// Test page only. script.js keeps its settings in window.stfSpectrum and reads
+// them on every step, so these controls change the line live.
+document.addEventListener('DOMContentLoaded', () => {
+  const S = window.stfSpectrum;
+  if (!S) return;
+  const defaults = { ...S };
+  // Fall time: how long the line takes to settle to a tenth after a word.
+  const fallMs = (r) => Math.round(40 * Math.log(0.1) / Math.log(r));
+  const fallRel = (ms) => Math.pow(0.1, 40 / ms);
+  const rows = [
+    { key: 'height', label: 'Height', min: 0.3, max: 1.6, step: 0.05, show: (v) => v.toFixed(2) },
+    { key: 'sensitivity', label: 'Sensitivity', min: -12, max: 12, step: 1, show: (v) => (v > 0 ? '+' : '') + v + ' dB' },
+    { key: 'rest', label: 'Pauses', min: 0, max: 0.15, step: 0.01, show: (v) => Math.round(v * 100) + '%' },
+    { key: 'release', label: 'Fall time', min: 40, max: 600, step: 10, get: fallMs, set: fallRel, show: (v) => v + ' ms' },
+    { key: 'lead', label: 'Ahead of voice', min: 0, max: 120, step: 10, get: (v) => Math.round(v * 1000), set: (v) => v / 1000, show: (v) => v + ' ms' },
+    { key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.05, show: (v) => v.toFixed(2) },
+    { key: 'depth', label: 'Depth', min: 0, max: 1, step: 0.05, show: (v) => v.toFixed(2) },
+  ];
+  const box = document.getElementById('pv-rows');
+  box.innerHTML = rows.map((r) => `<label class="pv-row"><span>${r.label}</span><input type="range" min="${r.min}" max="${r.max}" step="${r.step}" data-key="${r.key}"><output></output></label>`).join('');
+  const out = document.getElementById('pv-out');
+  const round = (v) => Math.round(v * 1000) / 1000;
+  const sync = () => {
+    rows.forEach((r) => {
+      const input = box.querySelector(`[data-key="${r.key}"]`);
+      const v = r.get ? r.get(S[r.key]) : S[r.key];
+      input.value = v;
+      input.nextElementSibling.textContent = r.show(+input.value);
+    });
+    out.value = JSON.stringify(Object.fromEntries(Object.entries(S).map(([k, v]) => [k, round(v)])));
+  };
+  box.addEventListener('input', (e) => {
+    const r = rows.find((x) => x.key === e.target.dataset.key);
+    if (!r) return;
+    S[r.key] = r.set ? r.set(+e.target.value) : +e.target.value;
+    sync();
+  });
+  document.getElementById('pv-reset').addEventListener('click', () => { Object.assign(S, defaults); sync(); });
+  const more = document.querySelector('.pv-more');
+  const body = document.getElementById('pv-body');
+  more.addEventListener('click', () => {
+    const open = body.hidden;
+    body.hidden = !open;
+    more.setAttribute('aria-expanded', String(open));
+  });
+  const note = document.getElementById('pv-note');
+  document.getElementById('pv-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(out.value); note.textContent = 'Copied.'; }
+    catch { out.focus(); out.select(); note.textContent = 'Select the values below and copy them.'; }
+  });
+  sync();
+});
+</script>
 </body>
 </html>

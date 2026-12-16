@@ -750,11 +750,10 @@ if (contactOverlay && contactOpeners.length) {
 // the line follows the voice whether the sound is on or off. While the sound is
 // off a clock stands in for the audio; turning it on starts the audio where
 // that clock is. P.rest, a resting amplitude, can keep the points moving
-// between sentences (0 in the reference: the line lies still in the pauses).
+// between sentences (0 by default: the line lies still in the pauses).
 //
-// The look follows the reference animation (spectre-autonome.html, Three.js and
-// a bloom pass): the line lies almost flat in the pauses and opens on the words,
-// so it reads as a voice at a glance. Its settings are in one object, P, which
+// The line lies almost flat in the pauses and opens on the words, so it reads
+// as a voice at a glance. Its settings are in one object, P, which
 // the test page's preview controls change live (window.stfSpectrum).
 //
 // The line is 100 points that split into two mirrored strands as the voice
@@ -812,18 +811,17 @@ if (contactOverlay && contactOpeners.length) {
   const REF_W = 1080; // every distance below is in pixels of a 1080-wide frame
   const FPS = 25;
   const AMP = 113; // strand height at full loudness, frame px (the original amplitude)
-  // The settings. Defaults match the reference animation, apart from the timing
-  // (lead and release), which keeps the line on the voice.
+  // The settings. The timing (lead and release) keeps the line on the voice.
   const P = window.stfSpectrum = Object.assign({
-    height: 1, // swing; 1 is the reference's (the site drew 0.675, 0.75 on phones)
+    height: 1, // swing (the site drew 0.675, 0.75 on phones)
     sensitivity: 0, // dB added to the loudness (+6 opens the line on quieter words)
     floor: -37.5, // band loudness, dB, at which the line starts to open
-    range: 25, // dB from there to full swing (the reference's -68 and 25 per analyser bin)
+    range: 25, // dB from there to full swing
     rest: 0, // envelope kept in silence (0.07 kept the line moving in the pauses)
     release: 0.5, // share of the envelope kept per 40ms step as the voice drops
     lead: 0.04, // seconds the line reads ahead of the clock (one step)
-    glow: 0.35, // wide soft halo, for the reference's bloom (0 = the short glow only)
-    depth: 1, // the reference's fixed depth: strands cross near 18%, the line recedes near 64%
+    glow: 0.35, // wide soft halo (0 = the short glow only)
+    depth: 1, // fixed depth: strands cross near 18%, the line recedes near 64%
   }, window.stfSpectrum);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -970,7 +968,7 @@ if (contactOverlay && contactOpeners.length) {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   };
   const smoothstep = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  // The reference's fixed depth along the line, frame px away from the eye: the
+  // A fixed depth along the line, frame px away from the eye: the
   // two strands cross near 18% of the width, and the line recedes a little near
   // 64%, where it is dimmer. P.depth scales it (0 = flat).
   const fixedDepth = baseX.map((x, i) => {
@@ -1065,7 +1063,7 @@ if (contactOverlay && contactOpeners.length) {
   };
 
   // One white point and its glow, drawn once per size and stamped N times.
-  // P.glow adds a wide, soft halo in place of the reference's bloom pass: the
+  // P.glow adds a wide, soft halo: the
   // halos of neighbouring points add up into a haze along the line.
   let sprite, spriteR, coreR, spriteGlow = -1;
   const makeSprite = (dpr, k) => {

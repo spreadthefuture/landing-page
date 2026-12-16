@@ -540,13 +540,15 @@ the loudness of its 80 to 4000 Hz band every 40ms, so the line follows the voice
 sound on or off. While muted, a clock stands in for the audio; turning the sound on starts
 the audio at that clock. The canvas stops drawing while off screen.
 
-**Reads as a voice.** The look follows the reference animation (`spectre-autonome.html`):
+**Reads as a voice.** The look follows the reference animation:
 the line lies almost flat in the pauses and opens on the words, so it reads as sound at a
 glance. Loudness opens the line from -37.5 dB in the voice band and reaches full swing 25 dB
 higher, squared (the reference's -68 dB and 25 dB per analyser bin; the band's power is
 about 30 dB above one bin's). No resting amplitude (it was 7% of full, which kept the line
 busy in the pauses). Every setting lives in one object, `P` in `script.js`; the preview's
 controls change it live and copy its values.
+
+The test page has a settings panel at the bottom (Settings opens seven sliders: height, sensitivity, pauses, fall time, ahead of voice, glow, depth; Copy values and Reset). It writes to `window.stfSpectrum`, so the line changes live; nothing is saved. The panel's markup, styles and script are in `audio-spectre-test/index.html` only.
 
 **In time with the voice.** The loudness drives an envelope that rises at once and keeps
 half of itself per 40ms step as the voice drops (`P.release`; it kept 70%, which left the
