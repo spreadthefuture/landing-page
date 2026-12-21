@@ -3,7 +3,7 @@
 > Documents the site as built, not as imagined. Update it in the same commit as any
 > design change, along with `PROJECT-CONTEXT.md`.
 >
-> Last updated: 2026-12-16
+> Last updated: 2026-12-21
 
 A dark podcast site built as a single typographic stack. No chrome: no cards, no
 shadows (one faint text glow on hover aside), no borders except hairline rules, no
@@ -572,6 +572,35 @@ mirrored strands as the voice gets louder and fades out over the canvas's first 
 redrawn at 25 fps. Amplitude is the reference's (113 frame px at full loudness, `P.height` 1, the same on phones and desktop; it was drawn at 75% on phones and 67.5% on desktop), so points stay within 240 of the canvas's 300 half-height. The reference's fixed depth is back (`P.depth` 1): the strands cross near 18% of the width and the line recedes a little near 64%, so the left end differs from the right (it was taken out on Dec 5 for that reason; `P.depth` 0 removes it). Plain 2D canvas, no library (the reference used
 Three.js and a bloom pass). Audio is AAC `.m4a`, ~160 kbps, under
 `assets/audio-extracts/`.
+
+### Audio extract player V2 (test, `/audio-spectre-test-v2/`)
+
+A second test page, the same layout, buttons, titles, Next slide and settings panel as
+`/audio-spectre-test/`, which stays as it was (V1, the archive). Its player root is
+`.spectrum-v2`, not `.extract-player`, so `script.js` leaves it alone; the player lives in
+`audio-spectre-test-v2/spectrum-v2.js` and the panel in the page.
+
+**A mirrored frequency analyser.** Each file is decoded once on load into a spectrogram
+(2048-point FFT, Hann window, 60 frames a second), so it runs with the sound on or off
+as V1 does. Every frame it is grouped into 32 columns (`P.bands`) on a log scale from
+50 Hz on the left to 16 kHz on the right, with a 4.5 dB per octave treble lift around
+1 kHz (`P.tilt`) so a voice reads across the width. A column opens from -72 dB and
+reaches full height 50 dB higher. Columns rise at once and fall back to a tenth over
+200 ms (`P.release`). No peak-hold points (tried and taken out on Dec 21).
+
+**Ripple.** The rightmost column reads the sound first and each column to its left a
+little later, up to 220 ms for the leftmost (`P.ripple`), so each word runs through the
+spectrum from right to left while the columns bounce.
+
+**Drawing.** Each column is a stack of V1's points (core plus short glow), mirrored up and
+down from the centre line, 15 frame px apart and at most 240 frame px high each side. The
+top point fades in with the remainder, so heights move smoothly. The centre row stays
+lit at 45% in the pauses. `P.glow` (0.35) adds one soft Gaussian halo per column,
+stretched over its lit height. Columns fade over the canvas's first and last 3%.
+Redrawn every animation frame.
+
+The settings panel has eight sliders: height, sensitivity, columns, ripple, fall time,
+treble lift, ahead of voice, glow.
 
 ### Footer
 Two bands, left aligned, `max(6rem, var(--space-xl))` **plus `--space-m`** above: the
