@@ -106,17 +106,17 @@ PostScript name (`ArialMT`) keeps `local()` clear of the same aliases.
 | Role | Size | Weight | Line height | Tracking |
 |------|------|--------|-------------|----------|
 | wordmark | `clamp(250px, 34vw, 520px)` wide | 650 | 0 (reset) | |
-| tagline | `clamp(1.75rem, 3.9vw, 5rem)` (about 2.5 lines on desktop) · `8vw` below 46rem | 700 | 1.2 | 0.01em |
+| tagline | `clamp(1.75rem, 3.9vw, 5rem)` (about 2.5 lines on desktop) - `8vw` below 46rem | 700 | 1.2 | 0.01em |
 | tagline subline | `clamp(1rem, 1.5vw, 1.125rem)` | 400 | 1.6 | |
-| about statement | `clamp(1.35rem, 3vw, 3.75rem)` · `8vw` below 46rem | 650 | 1.2 | 0.01em |
+| about statement | `clamp(1.35rem, 3vw, 3.75rem)` - `8vw` below 46rem | 650 | 1.2 | 0.01em |
 | heading: credits intro / institutions / quote | `clamp(1.6rem, 4vw, 3.25rem)` | 650 | 1.2 | 0.01em |
 | audience figure | `clamp(3rem, 7vw, 6rem)` | 400 | 1.2 | 0.015em |
 | sub-heading: "Videographers", "Special thanks" | `clamp(1.375rem, 2.6vw, 2.25rem)` | 650 | 1.2 | 0.01em |
 | row | `clamp(1.05rem, 1.9vw, 1.5rem)` | 650 | 1.2 | 0.01em |
-| episode page platform links | row size, no hairlines, rows `--space-s` apart and `--space-s` under the label · below 46rem a centred row of columns a third wide, a quarter wide when an episode has all four links (so one or two links sit centred, not beside an empty column; in a quarter, "Apple Podcasts" wraps to two lines below about 400px), `8vw` logo over its name at `0.8rem` 400 `--muted`, sentence case, label left aligned `--space-s` above the row, no padding on the links, `--space-m` to the title above and the description below |  650 | 1.2 | 0.01em |
-| prose | `clamp(1rem, 1.5vw, 1.125rem)` · credit role / location `1rem` below 46rem | 400 | 1.6 (1.2 on meta and credit lines) | |
+| episode page platform links | row size, no hairlines, rows `--space-s` apart and `--space-s` under the label - below 46rem a centred row of columns a third wide, a quarter wide when an episode has all four links (so one or two links sit centred, not beside an empty column; in a quarter, "Apple Podcasts" wraps to two lines below about 400px), `8vw` logo over its name at `0.8rem` 400 `--muted`, sentence case, label left aligned `--space-s` above the row, no padding on the links, `--space-m` to the title above and the description below |  650 | 1.2 | 0.01em |
+| prose | `clamp(1rem, 1.5vw, 1.125rem)` - credit role / location `1rem` below 46rem | 400 | 1.6 (1.2 on meta and credit lines) | |
 | label | `clamp(0.875rem, 1.2vw, 1rem)` | 650 | 1.2 | |
-| footer | `0.875rem` · `0.8rem` below 46rem | 400 | 1.2 | |
+| footer | `0.875rem` - `0.8rem` below 46rem | 400 | 1.2 | |
 
 ## Spacing & layout
 
